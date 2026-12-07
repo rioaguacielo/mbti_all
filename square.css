@@ -92,3 +92,12 @@
   .filters { margin: 0 -16px 4px; padding-left: 16px; padding-right: 16px; }
   .post { padding: 16px 16px 12px; }
 }
+.login-btns { display: grid; gap: 10px; }
+.lbtn { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: 700; position: relative; }
+.lbtn .lb-i { position: absolute; left: 18px; font-size: 18px; font-weight: 900; }
+.lbtn.kakao { background: #FEE500; color: rgba(0, 0, 0, .85); }
+.lbtn.naver { background: #03C75A; color: #fff; }
+.lbtn.google { background: #fff; color: #1F1F1F; border: 1.5px solid #DADCE0; }
+.lb-g { color: #4285F4; font-family: Arial, sans-serif; }
+.lb-n { font-family: Arial, sans-serif; }
+.login-note { font-size: 13px; color: var(--mute); text-align: center; margin-top: 14px; }

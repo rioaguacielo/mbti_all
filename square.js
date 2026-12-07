@@ -150,6 +150,7 @@ async function makeFirebase(cfg) {
     demo: false,
     onAuth(cb) { A.onAuthStateChanged(auth, cb); },
     async login() { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); },
+    async loginCustom(token) { await A.signInWithCustomToken(auth, token); },
     async logout() { likedCache.clear(); await A.signOut(auth); },
     async getProfile() {
       const s = await getDoc(doc(db, "users", me()));
@@ -291,7 +292,7 @@ function renderCompose() {
   if (!state.user || !state.profile) {
     box.classList.add("locked");
     box.appendChild(el("p", "lock-t", state.user ? "광장에서 쓸 닉네임과 유형을 정해 주세요" : "로그인하면 글을 쓰고 공감·댓글을 달 수 있어요"));
-    const b = el("button", "btn", state.user ? "프로필 설정하기" : (state.api.demo ? "미리보기로 들어가기" : "구글로 로그인"));
+    const b = el("button", "btn", state.user ? "프로필 설정하기" : (state.api.demo ? "미리보기로 들어가기" : "로그인하고 수다 떨기"));
     b.addEventListener("click", state.user ? openProfile : login);
     box.appendChild(b);
     return;
@@ -611,7 +612,39 @@ async function blockUser(p) {
   } catch (e) { toast("처리하지 못했어요"); }
 }
 
-async function login() {
+function login() {
+  const social = window.SOCIAL_AUTH_URL;
+  if (state.api.demo || !social) return loginGoogle();
+  $("loginDlg").showModal();
+}
+
+function loginSocial(provider) {
+  const arr = new Uint8Array(18);
+  crypto.getRandomValues(arr);
+  const st = btoa(String.fromCharCode(...arr)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  sessionStorage.setItem("sq_state", st);
+  location.href = window.SOCIAL_AUTH_URL.replace(/\/$/, "") + "/" + provider + "/start?state=" + st;
+}
+
+async function handleSocialReturn() {
+  if (!location.hash || state.api.demo) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.has("ct") && !h.has("error")) return;
+  const expected = sessionStorage.getItem("sq_state");
+  sessionStorage.removeItem("sq_state");
+  history.replaceState(null, "", location.pathname + location.search);
+  if (h.get("error")) {
+    if (h.get("error") !== "cancelled") toast("로그인하지 못했어요. 다시 해 주세요");
+    return;
+  }
+  if (!expected || h.get("state") !== expected) return toast("로그인 확인에 실패했어요. 다시 해 주세요");
+  try { await state.api.loginCustom(h.get("ct")); } catch (e) {
+    console.error(e);
+    toast("로그인하지 못했어요. 다시 해 주세요");
+  }
+}
+
+async function loginGoogle() {
   try { await state.api.login(); } catch (e) {
     console.error(e);
     if (e && e.code === "auth/popup-closed-by-user") return;
@@ -650,6 +683,11 @@ async function init() {
   $("profileCancel").addEventListener("click", () => $("profileDlg").close());
   $("reportForm").addEventListener("submit", sendReport);
   $("reportCancel").addEventListener("click", () => $("reportDlg").close());
+  $("loginGoogle").addEventListener("click", () => { $("loginDlg").close(); loginGoogle(); });
+  $("loginKakao").addEventListener("click", () => loginSocial("kakao"));
+  $("loginNaver").addEventListener("click", () => loginSocial("naver"));
+  $("loginCancel").addEventListener("click", () => $("loginDlg").close());
+  handleSocialReturn();
 
   state.api.onAuth(async (u) => {
     state.user = u;
