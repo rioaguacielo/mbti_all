@@ -229,3 +229,11 @@ h1 { font-size: clamp(32px, 8vw, 46px); line-height: 1.2; font-weight: 800; lett
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 [hidden] { display: none !important; }
+
+.sq-cta { display: flex; align-items: center; gap: 14px; text-decoration: none; color: #fff; background: linear-gradient(120deg, #1C1A27, #3B3552); border-radius: var(--radius); padding: 20px 22px; margin-top: 8px; box-shadow: var(--shadow); transition: transform .15s; }
+.sq-cta:hover { transform: translateY(-2px); }
+.sq-cta-e { font-size: 30px; }
+.sq-cta b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.sq-cta small { display: block; font-size: 13.5px; opacity: .75; margin-top: 2px; }
+.sq-cta-arr { margin-left: auto; font-size: 22px; font-weight: 800; }
+a.link { width: fit-content; }

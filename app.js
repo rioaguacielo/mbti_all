@@ -132,6 +132,7 @@
   function finish() {
     const r = score();
     clearSave();
+    try { localStorage.setItem("mbti_all_last", r.type); } catch (e) {}
     show("loading");
     setTimeout(() => {
       showResult(r.type, r.pct);
@@ -246,6 +247,8 @@
     BEST[type].forEach((t) => best.appendChild(matchCard(t)));
     hardOf(type).forEach((t) => hard.appendChild(matchCard(t)));
 
+    $("sqType").textContent = type;
+    $("sqGo").href = "square.html?t=" + type;
     $("saveImgBtn").hidden = !pct;
     $("retryBtn").textContent = pct ? "다시 검사하기" : "나도 검사하기";
     show("result");
