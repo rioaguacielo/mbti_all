@@ -14,4 +14,4 @@ window.FIREBASE_CONFIG = {
 window.SOCIAL_AUTH_URL = "https://mbti-auth.rio-agua-cielo.workers.dev";
 
 // 카카오톡 공유용 JavaScript 키(공개해도 되는 값). 비어 있으면 카카오 버튼은 휴대폰 공유창/링크 복사로 대신 동작
-window.KAKAO_JS_KEY = null;
+window.KAKAO_JS_KEY = "a4fea15bcb52d3a66d58eb09045a0f9a";
