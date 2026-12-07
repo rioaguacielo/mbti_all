@@ -103,3 +103,12 @@ h1 { font-size: clamp(30px, 8vw, 42px); }
 .sq-share { display: none; }
 .topic { background: var(--grad); }
 .filters button.on, .chip.on { background: var(--ink); }
+
+/* 심층검사 안내 */
+.deep-cta { text-align: left; background: linear-gradient(160deg, #fff 0%, #F4F1FF 100%); border: 1.5px solid #E1DBFF; }
+.deep-k { display: inline-block; font-size: 12.5px; font-weight: 800; color: var(--accent); background: #ECE8FF; padding: 4px 10px; border-radius: 99px; margin-bottom: 10px; }
+.deep-t { font-size: 21px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.35; margin-bottom: 12px; }
+.deep-why { list-style: none; display: grid; gap: 6px; margin-bottom: 12px; }
+.deep-why li { background: #fff; border-radius: 12px; padding: 10px 12px; font-size: 14px; color: var(--ink2); border: 1px solid var(--line); }
+.deep-why b { color: var(--ink); margin-right: 4px; }
+.deep-sub { font-size: 13.5px; color: var(--mute); margin-bottom: 14px; }

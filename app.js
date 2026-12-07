@@ -5,6 +5,11 @@
   const PER_AXIS = N / 4;
   const DOT_K = [1, 0.84, 0.7, 0.58, 0.7, 0.84, 1];
 
+  const ALL = QUESTIONS.concat(QUESTIONS2);
+  const ANS = "mbti_all_ans"; // 기본 48문항 응답(심층검사에 이어 쓰기)
+  let QS = QUESTIONS;  // 지금 풀고 있는 문항 묶음
+  let deep = false;    // 심층검사 중인지
+  let minIdx = 0;      // 뒤로 갈 수 있는 첫 문항
   let idx = 0;
   let answers = new Array(N).fill(null);
   let current = null; // { type, pct } 지금 보고 있는 결과
@@ -39,7 +44,7 @@
   }
 
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify({ idx, answers })); } catch (e) {}
+    try { localStorage.setItem(STORE, JSON.stringify({ idx, answers, deep, minIdx })); } catch (e) {}
   }
   function load() {
     try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; }
@@ -66,12 +71,13 @@
   }
 
   function render() {
-    const q = QUESTIONS[idx];
-    $("qNum").textContent = "Q" + (idx + 1);
+    const q = QS[idx];
+    const T = QS.length;
+    $("qNum").textContent = (deep ? "심층 Q" : "Q") + (idx + 1);
     $("qText").textContent = q.t;
-    $("count").textContent = idx + 1 + " / " + N;
-    $("bar").style.width = (idx / N) * 100 + "%";
-    $("backBtn").disabled = idx === 0;
+    $("count").textContent = idx + 1 + " / " + T;
+    $("bar").style.width = (idx / T) * 100 + "%";
+    $("backBtn").disabled = idx <= minIdx;
     [...$("scale").children].forEach((d, i) => {
       const on = answers[idx] === i - 3;
       d.classList.toggle("on", on);
@@ -91,7 +97,7 @@
     busy = true;
     setTimeout(() => {
       busy = false;
-      if (idx < N - 1) {
+      if (idx < QS.length - 1) {
         idx++;
         save();
         render();
@@ -104,6 +110,7 @@
 
   function start(resume) {
     if (!resume) {
+      QS = QUESTIONS; deep = false; minIdx = 0;
       idx = 0;
       answers = new Array(N).fill(null);
       clearSave();
@@ -114,17 +121,37 @@
     render();
   }
 
+  // 심층검사: 기본 응답이 있으면 49번부터, 없으면 96문항 처음부터
+  function startDeep() {
+    let base = null;
+    try { base = JSON.parse(localStorage.getItem(ANS)); } catch (e) {}
+    QS = ALL; deep = true;
+    if (Array.isArray(base) && base.length === N && base.every((x) => x !== null)) {
+      answers = base.concat(new Array(QUESTIONS2.length).fill(null));
+      idx = minIdx = N;
+    } else {
+      answers = new Array(ALL.length).fill(null);
+      idx = minIdx = 0;
+    }
+    save();
+    history.replaceState(null, "", location.pathname);
+    history.pushState({ quiz: 1 }, "", location.pathname);
+    show("quiz");
+    render();
+  }
+
   /* ---------- 채점 ---------- */
   function score() {
     const sum = { EI: 0, SN: 0, TF: 0, JP: 0 };
-    QUESTIONS.forEach((q, i) => {
+    const per = QS.length / 4;
+    QS.forEach((q, i) => {
       const v = answers[i] || 0;
       sum[q.a] += q.p === AXES[q.a].left ? v : -v;
     });
     const pct = {};
     let type = "";
     for (const a of ["EI", "SN", "TF", "JP"]) {
-      const left = Math.round(50 + (sum[a] / (PER_AXIS * 3)) * 50);
+      const left = Math.round(50 + (sum[a] / (per * 3)) * 50);
       pct[a] = left;
       type += left > 50 ? AXES[a].left : AXES[a].right;
     }
@@ -133,15 +160,20 @@
 
   function finish() {
     const r = score();
+    const wasDeep = deep;
     clearSave();
     try {
+      if (!wasDeep) localStorage.setItem(ANS, JSON.stringify(answers));
+      localStorage.setItem("mbti_all_last_deep", wasDeep ? "1" : "");
       localStorage.setItem("mbti_all_last", r.type);
       localStorage.setItem("mbti_all_last_p", JSON.stringify(r.pct));
     } catch (e) {}
+    document.querySelector(".loading-text").textContent = `응답 ${QS.length}개를 분석하고 있어요…`;
     show("loading");
     setTimeout(() => {
-      showResult(r.type, r.pct);
-      history.replaceState(null, "", "?r=" + r.type + "&p=" + ["EI", "SN", "TF", "JP"].map((a) => r.pct[a]).join("-"));
+      showResult(r.type, r.pct, { deep: wasDeep, mine: true });
+      history.replaceState(null, "", "?r=" + r.type + "&p=" + ["EI", "SN", "TF", "JP"].map((a) => r.pct[a]).join("-") + (wasDeep ? "&d=1" : ""));
+      QS = QUESTIONS; deep = false; minIdx = 0;
     }, 1500);
   }
 
@@ -191,16 +223,28 @@
     return b;
   }
 
-  function showResult(type, pct) {
+  function renderDeepCta(pct, opt) {
+    const box = $("deepCta");
+    if (!pct || opt.deep || !opt.mine) { box.hidden = true; return; }
+    const close = ["EI", "SN", "TF", "JP"].filter((a) => Math.abs(pct[a] - 50) <= 12);
+    $("deepWhy").innerHTML = close.length
+      ? close.map((a) => `<li><b>${AXES[a].title}</b> ${AXES[a].left} ${pct[a]}% : ${AXES[a].right} ${100 - pct[a]}%, 거의 반반이에요</li>`).join("")
+      : `<li>네 성향 모두 뚜렷하게 나왔어요. 심층검사로 한 번 더 확인해 볼 수 있어요.</li>`;
+    box.hidden = false;
+  }
+
+  function showResult(type, pct, opt) {
+    opt = opt || {};
     const d = TYPES[type];
     if (!d) return;
     const gk = groupOf(type);
     const g = GROUPS[gk];
-    current = { type, pct };
+    current = { type, pct, deep: !!opt.deep };
     document.documentElement.style.setProperty("--g", g.color);
     document.documentElement.style.setProperty("--gs", g.soft);
 
-    $("rGroup").textContent = g.name + " 그룹 · " + gk;
+    $("rGroup").textContent = g.name + " 그룹 · " + gk + (opt.deep ? " · 심층 96문항" : "");
+    renderDeepCta(pct, opt);
     $("rChar").innerHTML = charSVG(type, g.color) + `<span class="badge">${d.emoji}</span>`;
     $("rType").textContent = type;
     $("rNick").textContent = d.nick;
@@ -500,8 +544,9 @@
 
   $("startBtn").addEventListener("click", () => start(false));
   $("resumeBtn").addEventListener("click", () => start(true));
-  $("backBtn").addEventListener("click", () => { if (idx > 0) { idx--; save(); render(); } });
+  $("backBtn").addEventListener("click", () => { if (idx > minIdx) { idx--; save(); render(); } });
   $("retryBtn").addEventListener("click", () => start(false));
+  $("deepBtn").addEventListener("click", startDeep);
   $("saveImgBtn").addEventListener("click", saveImage);
   $("shareBtn").addEventListener("click", shareLink);
   $("inviteBtn").addEventListener("click", () => window.MBTI_SHARE && window.MBTI_SHARE.open({
@@ -554,13 +599,18 @@
   if (TYPES[r]) {
     const p = (qs.get("p") || "").split("-").map(Number);
     const ok = p.length === 4 && p.every((x) => x >= 0 && x <= 100);
-    showResult(r, ok ? { EI: p[0], SN: p[1], TF: p[2], JP: p[3] } : null);
-    $("retryBtn").textContent = "나도 검사하기";
+    const pct = ok ? { EI: p[0], SN: p[1], TF: p[2], JP: p[3] } : null;
+    let mine = false;
+    try { mine = !!pct && localStorage.getItem("mbti_all_last") === r && JSON.stringify(JSON.parse(localStorage.getItem("mbti_all_last_p"))) === JSON.stringify(pct); } catch (e) {}
+    showResult(r, pct, { deep: qs.get("d") === "1", mine });
+    if (!mine) $("retryBtn").textContent = "나도 검사하기";
   } else {
     const s = load();
-    if (s && Array.isArray(s.answers) && s.answers.length === N && s.answers.some((x) => x !== null)) {
+    const okLen = s && Array.isArray(s.answers) && (s.deep ? s.answers.length === ALL.length : s.answers.length === N);
+    if (okLen && s.answers.some((x) => x !== null)) {
       answers = s.answers;
-      idx = Math.min(s.idx || 0, N - 1);
+      if (s.deep) { QS = ALL; deep = true; minIdx = s.minIdx || 0; }
+      idx = Math.min(s.idx || 0, QS.length - 1);
       $("resumeBtn").hidden = false;
       $("resumeBtn").textContent = `이어서 하기 (${idx + 1}번부터)`;
     }
