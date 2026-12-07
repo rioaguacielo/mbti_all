@@ -14,6 +14,7 @@
   function show(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
     $(id).classList.add("active");
+    document.body.dataset.screen = id;
     window.scrollTo({ top: 0 });
   }
 
@@ -510,6 +511,13 @@
     btn: "검사하러 가기",
   }));
   $("allTypesBtn").addEventListener("click", () => show("types"));
+
+  // 앱 화면 요소: 시작 화면 캐릭터, 하단 탭
+  $("introChars").innerHTML = [["INTJ", "NT"], ["ENFP", "NF"], ["ISFJ", "SJ"], ["ESTP", "SP"]]
+    .map(([t, g]) => `<div class="ichar" style="--c:${GROUPS[g].color}">${charSVG(t, GROUPS[g].color)}</div>`).join("");
+  $("tabTypes").addEventListener("click", (e) => { e.preventDefault(); show("types"); window.scrollTo(0, 0); });
+  $("tabShare").addEventListener("click", () => current && $("result").classList.contains("active") ? shareLink() : $("inviteBtn").click());
+  if (location.hash === "#types") show("types");
 
   // 검사 중 나가기: 답은 저장돼 '이어서 하기'로 돌아올 수 있음
   function toIntro() {

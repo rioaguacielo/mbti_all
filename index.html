@@ -23,36 +23,44 @@
   <meta name="apple-mobile-web-app-title" content="MBTI 광장">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme.css">
 </head>
-<body>
+<body data-screen="intro">
   <div class="bg-blobs" aria-hidden="true">
     <span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="b b4"></span>
   </div>
 
+  <header class="appbar" id="appbar">
+    <a class="brand" href="./"><img src="icons/icon-192-v2.png" alt="" width="28" height="28"><span>MBTI 광장</span></a>
+  </header>
+
   <main class="wrap">
     <!-- 시작 -->
     <section id="intro" class="screen active">
-      <div class="intro-chars" aria-hidden="true">
-        <div class="mini" style="--c:#4F46E5">♟️</div>
-        <div class="mini" style="--c:#E11D48">🎈</div>
-        <div class="mini" style="--c:#0D9488">🧸</div>
-        <div class="mini" style="--c:#D97706">⚡</div>
+      <div class="intro-hero">
+        <div class="intro-chars" id="introChars" aria-hidden="true">
+          <div class="mini" style="--c:#4F46E5">♟️</div>
+          <div class="mini" style="--c:#E11D48">🎈</div>
+          <div class="mini" style="--c:#0D9488">🧸</div>
+          <div class="mini" style="--c:#D97706">⚡</div>
+        </div>
+        <p class="eyebrow">MBTI · 16 TYPES</p>
+        <h1>나는 어떤 사람일까?<br><span class="hl">성격 유형 검사</span></h1>
+        <p class="lead">솔직하게, 너무 오래 고민하지 말고<br>지금의 나에 가까운 쪽을 골라 주세요.</p>
+        <ul class="facts">
+          <li><b>48</b><span>문항</span></li>
+          <li><b>7분</b><span>소요</span></li>
+          <li><b>무료</b><span>퍼센트 분석</span></li>
+        </ul>
+        <button class="btn big" id="startBtn">검사 시작하기</button>
+        <button class="btn ghost" id="resumeBtn" hidden>이어서 하기</button>
       </div>
-      <p class="eyebrow">MBTI · 16 TYPES</p>
-      <h1>나는 어떤 사람일까?<br><span class="hl">성격 유형 검사</span></h1>
-      <p class="lead">솔직하게, 너무 오래 고민하지 말고<br>지금의 나에 가까운 쪽을 골라 주세요.</p>
 
-      <ul class="facts">
-        <li><b>48</b><span>문항</span></li>
-        <li><b>7분</b><span>소요</span></li>
-        <li><b>4축</b><span>퍼센트 분석</span></li>
-      </ul>
-
-      <button class="btn big" id="startBtn">검사 시작하기</button>
-      <button class="btn ghost" id="resumeBtn" hidden>이어서 하기</button>
-      <button class="link" id="allTypesBtn">16가지 유형 구경하기</button>
-      <a class="link" href="square.html">🗣️ MBTI 광장 구경하기</a>
-      <button class="link" id="inviteBtn">📤 친구에게 검사 알려주기</button>
+      <div class="quick">
+        <button class="qk" id="allTypesBtn"><span class="qk-i">🧩</span><b>16가지 유형</b><small>전체 구경</small></button>
+        <a class="qk" href="square.html"><span class="qk-i">🗣️</span><b>MBTI 광장</b><small>유형별 수다</small></a>
+        <button class="qk" id="inviteBtn"><span class="qk-i">💌</span><b>친구 초대</b><small>같이 하기</small></button>
+      </div>
       <button class="link" id="installBtn" hidden>📲 홈 화면에 앱으로 추가</button>
 
       <details class="how">
@@ -212,6 +220,13 @@
       <span class="contact">제휴·광고 문의 <a href="mailto:rio.agua.cielo@gmail.com?subject=%5BMBTI%20%EA%B4%91%EC%9E%A5%5D%20%EC%A0%9C%ED%9C%B4%C2%B7%EA%B4%91%EA%B3%A0%20%EB%AC%B8%EC%9D%98">rio.agua.cielo@gmail.com</a> · <a href="privacy.html">개인정보처리방침</a></span>
     </footer>
   </main>
+
+  <nav class="tabbar" id="tabbar" aria-label="메뉴">
+    <a href="./" class="on"><span>🏠</span>검사</a>
+    <a href="square.html"><span>🗣️</span>광장</a>
+    <a href="./#types" id="tabTypes"><span>🧩</span>16유형</a>
+    <button id="tabShare"><span>📤</span>공유</button>
+  </nav>
 
   <div class="toast" id="toast"></div>
 
