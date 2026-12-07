@@ -222,8 +222,9 @@ const state = {
 };
 
 function avatar(type, small) {
-  const a = el("span", "av" + (small ? " sm" : ""), TYPES[type].emoji);
-  a.style.setProperty("--tc", colorOf(type));
+  const a = el("span", "av" + (small ? " sm" : ""));
+  a.innerHTML = faceSVG(type);
+  a.title = type;
   return a;
 }
 function badge(type) {

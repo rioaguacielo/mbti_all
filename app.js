@@ -485,7 +485,7 @@
         head.className = "pv-h";
         const e = document.createElement("span");
         e.className = "pv-e";
-        e.textContent = TYPES[p.type].emoji;
+        e.innerHTML = TYPES[p.type] ? faceSVG(p.type) : "";
         const n = document.createElement("b");
         n.textContent = p.nick;
         const l = document.createElement("span");

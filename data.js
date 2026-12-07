@@ -347,3 +347,32 @@ function todayTopic() {
   const day = Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000);
   return TOPICS[day % TOPICS.length];
 }
+
+// 광장 프로필 아이콘: 유형별 미니 캐릭터 얼굴 (그룹 색 배경 + 성향별 눈·입·머리 장식)
+function faceSVG(type) {
+  const g = type[1] === "N" ? (type[2] === "T" ? "NT" : "NF") : (type[3] === "J" ? "SJ" : "SP");
+  const c = GROUPS[g].color;
+  const E = type[0] === "E", N = type[1] === "N", F = type[2] === "F", J = type[3] === "J";
+  const id = "fg" + type;
+  const eyes = E
+    ? `<circle cx="38" cy="54" r="5" fill="#1C1A27"/><circle cx="62" cy="54" r="5" fill="#1C1A27"/><circle cx="39.8" cy="52" r="1.8" fill="#fff"/><circle cx="63.8" cy="52" r="1.8" fill="#fff"/>`
+    : `<path d="M32.5 55 q5.5 -5.5 11 0 M56.5 55 q5.5 -5.5 11 0" stroke="#1C1A27" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  const mouth = F
+    ? `<path d="M43 64 q7 8 14 0z" fill="#1C1A27"/><path d="M46.5 67.2 q3.5 2.6 7 0" fill="#FB7185"/>`
+    : `<path d="M44 66 q6 3 12 -1.5" stroke="#1C1A27" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const top = N
+    ? `<path d="M50 22 q2 -8 8 -11" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M59 4.5 l2.2 4.4 4.8.7 -3.5 3.4.8 4.8 -4.3 -2.3 -4.3 2.3.8 -4.8 -3.5 -3.4 4.8 -.7z" fill="#FDE047" stroke="#F59E0B" stroke-width=".8"/>`
+    : `<path d="M50 23 q-1 -9 -8 -12 q7 -1 10 6 q2 -8 10 -8 q-4 5 -10 14" fill="#86EFAC" stroke="#22C55E" stroke-width="1.2" stroke-linejoin="round"/>`;
+  const deco = J
+    ? `<g transform="translate(70 66) rotate(8)"><rect width="16" height="19" rx="3" fill="#fff" stroke="${c}" stroke-width="1.6"/><path d="M4 7 h8 M4 11 h8 M4 15 h5" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/></g>`
+    : `<path d="M80 30 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z" fill="#fff"/><circle cx="20" cy="74" r="2.2" fill="#fff" opacity=".8"/>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
+    <rect width="100" height="100" rx="30" fill="url(#${id})"/>
+    ${top}
+    <ellipse cx="50" cy="58" rx="31" ry="29" fill="#fff"/>
+    ${eyes}
+    <ellipse cx="29" cy="63" rx="5" ry="3.2" fill="${c}" opacity=".3"/><ellipse cx="71" cy="63" rx="5" ry="3.2" fill="${c}" opacity=".3"/>
+    ${mouth}
+    ${deco}
+  </svg>`;
+}
