@@ -1,6 +1,6 @@
 // 앱 껍데기만 저장해 두고, 화면 파일은 항상 새 버전을 먼저 받아 와요.
 // Firebase(글·로그인)와 외부 글꼴은 건드리지 않아요.
-const CACHE = "mbti-all-v1";
+const CACHE = "mbti-all-v2";
 const SHELL = [
   "./", "./index.html", "./square.html",
   "./style.css", "./square.css",
