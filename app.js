@@ -432,3 +432,32 @@
     }
   }
 })();
+
+/* 앱 설치(PWA) */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+(() => {
+  const btn = document.getElementById("installBtn");
+  if (!btn) return;
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone) return;
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferred = e;
+    btn.hidden = false;
+  });
+  if (ios) btn.hidden = false;
+  btn.addEventListener("click", async () => {
+    if (deferred) {
+      deferred.prompt();
+      await deferred.userChoice;
+      deferred = null;
+      btn.hidden = true;
+    } else if (ios) {
+      alert("Safari 아래쪽 공유 버튼(□↑)을 누르고 '홈 화면에 추가'를 고르세요.");
+    }
+  });
+})();

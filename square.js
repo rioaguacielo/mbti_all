@@ -678,3 +678,8 @@ async function init() {
 }
 
 init();
+
+/* 앱 설치(PWA) */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
