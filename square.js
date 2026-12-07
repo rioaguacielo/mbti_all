@@ -636,7 +636,9 @@ async function init() {
     state.api = cfg ? await makeFirebase(cfg) : makeDemo();
   } catch (e) {
     console.error(e);
-    state.api = makeDemo();
+    $("demoNote").hidden = false;
+    $("demoNote").textContent = "광장 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";
+    return;
   }
   $("demoNote").hidden = !state.api.demo;
 
