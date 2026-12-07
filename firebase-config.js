@@ -1,4 +1,11 @@
-// Firebase 콘솔 › 프로젝트 설정 › 내 앱에서 복사한 값을 넣으세요.
-// 비워 두면(null) 광장은 '미리보기 모드'로 동작해요. 글이 이 기기에만 저장돼요.
+// Firebase 콘솔 › 프로젝트 설정 › 내 앱에서 복사한 값.
+// null로 바꾸면 광장은 '미리보기 모드'(이 기기에만 저장)로 동작해요.
 // 이 값들은 웹페이지에 공개돼도 괜찮아요. 보안은 firestore.rules가 지켜요.
-window.FIREBASE_CONFIG = null;
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDT_tE0gLrtGl-ZCS0DbmOxdVkIThvIki0",
+  authDomain: "mbti-all.firebaseapp.com",
+  projectId: "mbti-all",
+  storageBucket: "mbti-all.firebasestorage.app",
+  messagingSenderId: "920965792909",
+  appId: "1:920965792909:web:6419833de47cee56ae0ec4"
+};
