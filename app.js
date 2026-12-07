@@ -108,6 +108,7 @@
       clearSave();
     }
     history.replaceState(null, "", location.pathname);
+    history.pushState({ quiz: 1 }, "", location.pathname);
     show("quiz");
     render();
   }
@@ -509,6 +510,22 @@
     btn: "검사하러 가기",
   }));
   $("allTypesBtn").addEventListener("click", () => show("types"));
+
+  // 검사 중 나가기: 답은 저장돼 '이어서 하기'로 돌아올 수 있음
+  function toIntro() {
+    const n = answers.filter((x) => x !== null).length;
+    $("resumeBtn").hidden = n === 0;
+    if (n) $("resumeBtn").textContent = `이어서 하기 (${idx + 1}번부터)`;
+    show("intro");
+    window.scrollTo(0, 0);
+  }
+  function quit() {
+    if (history.state && history.state.quiz) history.back();
+    else toIntro();
+  }
+  $("quitBtn").addEventListener("click", quit);
+  $("quitBtn2").addEventListener("click", quit);
+  window.addEventListener("popstate", () => { if ($("quiz").classList.contains("active")) toIntro(); });
   $("allTypesBtn2").addEventListener("click", () => show("types"));
   $("typesBack").addEventListener("click", () => {
     history.replaceState(null, "", location.pathname);
