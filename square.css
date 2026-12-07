@@ -101,3 +101,4 @@
 .lb-g { color: #4285F4; font-family: Arial, sans-serif; }
 .lb-n { font-family: Arial, sans-serif; }
 .login-note { font-size: 13px; color: var(--mute); text-align: center; margin-top: 14px; }
+.sq-share { border: 0; background: #fff; border: 1.5px solid var(--line); width: 36px; height: 36px; border-radius: 12px; font-size: 16px; cursor: pointer; }

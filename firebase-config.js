@@ -12,3 +12,6 @@ window.FIREBASE_CONFIG = {
 
 // 카카오·네이버 로그인 중계 서버 주소 (Cloudflare Worker). 비워 두면 구글 로그인만 보여요.
 window.SOCIAL_AUTH_URL = "https://mbti-auth.rio-agua-cielo.workers.dev";
+
+// 카카오톡 공유용 JavaScript 키(공개해도 되는 값). 비어 있으면 카카오 버튼은 휴대폰 공유창/링크 복사로 대신 동작
+window.KAKAO_JS_KEY = null;

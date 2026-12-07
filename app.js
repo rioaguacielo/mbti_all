@@ -382,20 +382,20 @@
     }, "image/png");
   }
 
-  async function shareLink() {
-    const url = location.href;
-    const text = current ? `나는 ${current.type} ${TYPES[current.type].nick}! 너는 어떤 유형이야?` : "성격 유형 검사";
-    if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {
-      try { await navigator.share({ title: "성격 유형 검사", text, url }); return; } catch (e) { if (e.name === "AbortError") return; }
-    }
-    try {
-      await navigator.clipboard.writeText(text + " " + url);
-      toast("링크를 복사했어요");
-    } catch (e) {
-      prompt("아래 링크를 복사하세요", url);
-    }
+  function shareLink() {
+    if (!current || !window.MBTI_SHARE) return;
+    const d = TYPES[current.type];
+    const p = current.pct ? "?p=" + ["EI", "SN", "TF", "JP"].map((k) => current.pct[k]).join("-") : "";
+    window.MBTI_SHARE.open({
+      title: `나는 ${current.type} ${d.nick}!`,
+      desc: `${d.line} · 너는 어떤 유형이야?`,
+      text: `나는 ${current.type} ${d.nick}! 너는 어떤 유형이야? 👉`,
+      url: window.MBTI_SHARE.BASE + "t/" + current.type + ".html" + p,
+      image: window.MBTI_SHARE.BASE + "img/share/" + current.type + ".png",
+      btn: "결과 보기",
+      hint: "내 결과를 친구에게 보내고, 친구 유형도 물어보세요.",
+    });
   }
-
 
   /* ---------- 로그인 유도(상세 결과 잠금) ---------- */
   function gateUser() {
@@ -413,7 +413,6 @@
     $("details").classList.toggle("locked", locked);
     $("details").setAttribute("aria-hidden", locked);
     $("saveImgBtn").hidden = locked || !current.pct;
-    $("shareBtn").hidden = locked;
     if (!locked && current.pct && window.MBTI_GATE && window.MBTI_GATE.saveResult) {
       window.MBTI_GATE.saveResult(current.type, current.pct);
     }
@@ -503,6 +502,12 @@
   $("retryBtn").addEventListener("click", () => start(false));
   $("saveImgBtn").addEventListener("click", saveImage);
   $("shareBtn").addEventListener("click", shareLink);
+  $("inviteBtn").addEventListener("click", () => window.MBTI_SHARE && window.MBTI_SHARE.open({
+    title: "나는 어떤 사람일까? MBTI 성격 유형 검사",
+    desc: "48문항 · 무료 · 7분. 결과 보고 같은 유형끼리 수다까지!",
+    text: "MBTI 검사 같이 해 보자! 너는 어떤 유형일까? 👉",
+    btn: "검사하러 가기",
+  }));
   $("allTypesBtn").addEventListener("click", () => show("types"));
   $("allTypesBtn2").addEventListener("click", () => show("types"));
   $("typesBack").addEventListener("click", () => {

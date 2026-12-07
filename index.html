@@ -7,6 +7,12 @@
   <meta name="description" content="48문항, 약 7분. 4가지 성향을 퍼센트로 보여 주고 연애·일·궁합까지 알려 주는 성격 유형 검사.">
   <meta property="og:title" content="나는 어떤 유형일까? 16가지 성격 유형 검사">
   <meta property="og:description" content="48문항으로 알아보는 내 성격 유형. 연애 스타일, 일하는 방식, 궁합까지.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MBTI 광장">
+  <meta property="og:url" content="https://omnicanvas.kr/mbti_all/">
+  <meta property="og:image" content="https://omnicanvas.kr/mbti_all/img/share/default.png">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest?v=2">
   <meta name="theme-color" content="#4F46E5">
   <link rel="icon" href="icons/favicon-32-v2.png" sizes="32x32">
@@ -46,6 +52,7 @@
       <button class="btn ghost" id="resumeBtn" hidden>이어서 하기</button>
       <button class="link" id="allTypesBtn">16가지 유형 구경하기</button>
       <a class="link" href="square.html">🗣️ MBTI 광장 구경하기</a>
+      <button class="link" id="inviteBtn">📤 친구에게 검사 알려주기</button>
       <button class="link" id="installBtn" hidden>📲 홈 화면에 앱으로 추가</button>
 
       <details class="how">
@@ -183,7 +190,7 @@
 
       <div class="actions">
         <button class="btn" id="saveImgBtn">결과 이미지 저장</button>
-        <button class="btn ghost" id="shareBtn">결과 링크 공유</button>
+        <button class="btn" id="shareBtn">📤 친구에게 결과 공유하기</button>
         <button class="btn ghost" id="retryBtn">다시 검사하기</button>
         <button class="link" id="allTypesBtn2">16가지 유형 모두 보기</button>
       </div>
@@ -207,6 +214,7 @@
 
   <script src="data.js"></script>
   <script src="firebase-config.js"></script>
+  <script src="share.js"></script>
   <script src="app.js"></script>
   <script type="module" src="gate.js"></script>
 </body>
