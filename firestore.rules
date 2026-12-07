@@ -34,6 +34,16 @@ service cloud.firestore {
         && validType(request.resource.data.type);
       allow delete: if false;
 
+      // 내 검사 결과 기록 (나만 볼 수 있음)
+      match /results/{rid} {
+        allow read: if signedIn() && me() == uid;
+        allow create: if signedIn() && me() == uid
+          && request.resource.data.keys().hasOnly(['type', 'pct', 'createdAt'])
+          && validType(request.resource.data.type)
+          && request.resource.data.pct is map
+          && request.resource.data.createdAt == request.time;
+      }
+
       // 내가 차단한 사람 (나만 볼 수 있음)
       match /blocks/{other} {
         allow read, write: if signedIn() && me() == uid;

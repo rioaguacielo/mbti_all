@@ -237,3 +237,37 @@ h1 { font-size: clamp(32px, 8vw, 46px); line-height: 1.2; font-weight: 800; lett
 .sq-cta small { display: block; font-size: 13.5px; opacity: .75; margin-top: 2px; }
 .sq-cta-arr { margin-left: auto; font-size: 22px; font-weight: 800; }
 a.link { width: fit-content; }
+
+/* 상세 결과 잠금 */
+.gate { text-align: center; border: 2px solid var(--g, #4F46E5); position: relative; }
+.gate-badge { display: inline-block; background: var(--g, #4F46E5); color: #fff; font-size: 13px; font-weight: 800; padding: 4px 12px; border-radius: 99px; margin-bottom: 10px; }
+.gate-t { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.35; margin-bottom: 14px; }
+.gate-list { list-style: none; display: grid; gap: 6px; text-align: left; max-width: 300px; margin: 0 auto 18px; font-size: 15px; font-weight: 600; color: var(--ink2); }
+.gate-note { font-size: 13px; color: var(--mute); margin-top: 12px; }
+#details.locked { max-height: 420px; overflow: hidden; filter: blur(6px); pointer-events: none; user-select: none; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
+.login-btns { display: grid; gap: 10px; }
+.lbtn { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: 700; position: relative; width: 100%; }
+.lbtn .lb-i { position: absolute; left: 18px; font-size: 18px; font-weight: 900; }
+.lbtn.kakao { background: #FEE500; color: rgba(0, 0, 0, .85); }
+.lbtn.naver { background: #03C75A; color: #fff; }
+.lbtn.google { background: #fff; color: #1F1F1F; border: 1.5px solid #DADCE0; }
+.lb-g { color: #4285F4; font-family: Arial, sans-serif; }
+.lb-n { font-family: Arial, sans-serif; }
+
+/* 광장 미리보기 */
+.hlT { color: var(--g, #4F46E5); }
+.pv-list { display: grid; gap: 10px; }
+.pv { display: block; text-decoration: none; color: inherit; background: #FAF8F5; border-radius: 14px; padding: 12px 14px; border-left: 4px solid var(--g, #4F46E5); }
+.pv-h { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pv-e { font-size: 17px; }
+.pv-l { margin-left: auto; color: var(--mute); font-size: 12.5px; }
+.pv-t { margin-top: 6px; font-size: 14.5px; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pv-empty { color: var(--mute); font-size: 14.5px; }
+.pv-more { margin-top: 12px; }
+
+/* 오늘의 주제 답글 */
+.topic-ans { background: linear-gradient(120deg, #4F46E5, #E11D48); color: #fff; }
+.topic-ans .topic-k { font-size: 12.5px; font-weight: 800; letter-spacing: .08em; opacity: .85; margin-bottom: 4px; }
+.topic-ans .topic-q { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.45; margin-bottom: 12px; }
+.topic-ans textarea { width: 100%; border: 0; border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 16px; resize: vertical; outline: none; margin-bottom: 10px; color: var(--ink); }
+.topic-ans .btn { background: #fff; color: var(--ink); }

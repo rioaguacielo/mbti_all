@@ -92,6 +92,24 @@
         <p class="hero-line" id="rLine"></p>
       </div>
 
+      <div class="card gate" id="gate" hidden>
+        <p class="gate-badge">무료</p>
+        <h3 class="gate-t">1초 무료 로그인으로<br>상세 결과 보기</h3>
+        <ul class="gate-list">
+          <li>📊 4가지 성향 퍼센트 그래프</li>
+          <li>💘 연애·일할 때·지칠 때 모습</li>
+          <li>🤝 찰떡궁합 유형과 어울리는 직업</li>
+          <li>🖼️ 공유용 결과 이미지 저장</li>
+        </ul>
+        <div class="login-btns">
+          <button class="lbtn kakao" data-login="kakao"><span class="lb-i">💬</span>카카오로 1초 만에 보기</button>
+          <button class="lbtn naver" data-login="naver"><span class="lb-i lb-n">N</span>네이버로 보기</button>
+          <button class="lbtn google" data-login="google"><span class="lb-i lb-g">G</span>구글로 보기</button>
+        </div>
+        <p class="gate-note">완전 무료예요. 이메일·전화번호는 받지 않고, 내 결과는 저장돼서 다음에도 볼 수 있어요.</p>
+      </div>
+
+      <div id="details">
       <div class="card">
         <h3 class="sec">나의 성향 그래프</h3>
         <div id="rAxes"></div>
@@ -143,6 +161,20 @@
         </div>
       </div>
 
+      </div>
+
+      <div class="card" id="sqPreview" hidden>
+        <h3 class="sec">지금 <span class="hlT" id="pvType"></span> 광장에서는</h3>
+        <div id="pvList" class="pv-list"></div>
+        <a class="link pv-more" id="pvMore" href="square.html">광장에서 더 보기 →</a>
+      </div>
+
+      <div class="card topic-ans">
+        <p class="topic-k">오늘의 수다 주제</p>
+        <p class="topic-q" id="tqText"></p>
+        <textarea id="tqIn" rows="2" maxlength="500" placeholder="한 줄로 답하고 광장에 올려 보세요"></textarea>
+        <button class="btn" id="tqSend">광장에 올리기</button>
+      </div>
       <a class="sq-cta" id="sqGo" href="square.html">
         <span class="sq-cta-e">🗣️</span>
         <span><b>MBTI 광장에서 <span id="sqType"></span>끼리 수다 떨기</b><small>같은 유형, 다른 유형 친구들의 이야기를 들어 보세요</small></span>
@@ -174,6 +206,8 @@
   <div class="toast" id="toast"></div>
 
   <script src="data.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="gate.js"></script>
 </body>
 </html>

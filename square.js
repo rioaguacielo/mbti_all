@@ -7,18 +7,6 @@ const POST_MAX = 500;
 const COMMENT_MAX = 300;
 const COOLDOWN_MS = 15000;
 
-const TOPICS = [
-  "내 유형 설명 중에 '이건 진짜 나다' 싶은 한 가지는?",
-  "주말에 약속이 갑자기 취소되면 기분이 어때요?",
-  "내 유형이라서 오해받았던 순간이 있다면?",
-  "스트레스 받을 때 나만의 회복 방법은?",
-  "같은 유형 친구들한테만 털어놓을 수 있는 고민 하나",
-  "연애할 때 내 유형의 최대 장점과 단점은?",
-  "다른 유형한테 '제발 이것만은 알아줘' 하고 싶은 것",
-  "요즘 나를 가장 설레게 하는 일은?",
-  "여행 스타일 공개: 계획파 vs 즉흥파",
-  "회사나 학교에서 내 유형이 제일 힘든 순간은?"
-];
 
 const REASONS = ["욕설·비하", "스팸·광고", "연락처 등 개인정보 노출", "음란·불쾌한 내용", "기타"];
 
@@ -306,6 +294,7 @@ function renderCompose() {
   ta.placeholder = `${state.profile.type} ${state.profile.nick}님, 오늘은 무슨 이야기를 할까요?`;
   top.appendChild(ta);
   box.appendChild(top);
+  const draft = sessionStorage.getItem("sq_draft");
   const bottom = el("div", "c-bot");
   const cnt = el("span", "c-cnt", "0 / " + POST_MAX);
   const send = el("button", "btn c-send", "올리기");
@@ -335,6 +324,12 @@ function renderCompose() {
   bottom.appendChild(cnt);
   bottom.appendChild(send);
   box.appendChild(bottom);
+  if (draft) {
+    sessionStorage.removeItem("sq_draft");
+    ta.value = draft;
+    ta.dispatchEvent(new Event("input"));
+    setTimeout(() => { ta.focus(); box.scrollIntoView({ behavior: "smooth", block: "center" }); }, 200);
+  }
 }
 
 function visiblePosts() {
@@ -634,14 +629,23 @@ async function handleSocialReturn() {
   sessionStorage.removeItem("sq_state");
   history.replaceState(null, "", location.pathname + location.search);
   if (h.get("error")) {
+    const r = sessionStorage.getItem("sq_return");
+    sessionStorage.removeItem("sq_return");
+    if (r && r.startsWith(location.origin)) return location.replace(r);
     if (h.get("error") !== "cancelled") toast("로그인하지 못했어요. 다시 해 주세요");
     return;
   }
-  if (!expected || h.get("state") !== expected) return toast("로그인 확인에 실패했어요. 다시 해 주세요");
+  const ret = sessionStorage.getItem("sq_return");
+  sessionStorage.removeItem("sq_return");
+  const goBack = () => {
+    if (ret && ret.startsWith(location.origin + location.pathname.replace(/[^/]*$/, ""))) location.replace(ret);
+  };
+  if (!expected || h.get("state") !== expected) { toast("로그인 확인에 실패했어요. 다시 해 주세요"); return goBack(); }
   try { await state.api.loginCustom(h.get("ct")); } catch (e) {
     console.error(e);
     toast("로그인하지 못했어요. 다시 해 주세요");
   }
+  goBack();
 }
 
 async function loginGoogle() {
@@ -661,8 +665,7 @@ function renderAll() {
 
 /* ---------- 시작 ---------- */
 async function init() {
-  const day = Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000);
-  $("topic").textContent = TOPICS[day % TOPICS.length];
+  $("topic").textContent = todayTopic();
 
   const cfg = window.FIREBASE_CONFIG;
   try {

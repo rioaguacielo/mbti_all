@@ -132,7 +132,10 @@
   function finish() {
     const r = score();
     clearSave();
-    try { localStorage.setItem("mbti_all_last", r.type); } catch (e) {}
+    try {
+      localStorage.setItem("mbti_all_last", r.type);
+      localStorage.setItem("mbti_all_last_p", JSON.stringify(r.pct));
+    } catch (e) {}
     show("loading");
     setTimeout(() => {
       showResult(r.type, r.pct);
@@ -251,6 +254,11 @@
     $("sqGo").href = "square.html?t=" + type;
     $("saveImgBtn").hidden = !pct;
     $("retryBtn").textContent = pct ? "다시 검사하기" : "나도 검사하기";
+    $("tqText").textContent = todayTopic();
+    $("pvType").textContent = type;
+    $("pvMore").href = "square.html?t=" + type;
+    applyGate();
+    loadPreview(type);
     show("result");
   }
 
@@ -388,6 +396,103 @@
     }
   }
 
+
+  /* ---------- 로그인 유도(상세 결과 잠금) ---------- */
+  function gateUser() {
+    const g = window.MBTI_GATE;
+    if (!g) return undefined;
+    if (g.demo || g.offline) return { demo: true };
+    return g.user;
+  }
+
+  function applyGate() {
+    if (!current) return;
+    const u = gateUser();
+    const locked = !u;
+    $("gate").hidden = !locked;
+    $("details").classList.toggle("locked", locked);
+    $("details").setAttribute("aria-hidden", locked);
+    $("saveImgBtn").hidden = locked || !current.pct;
+    $("shareBtn").hidden = locked;
+    if (!locked && current.pct && window.MBTI_GATE && window.MBTI_GATE.saveResult) {
+      window.MBTI_GATE.saveResult(current.type, current.pct);
+    }
+  }
+
+  let pvFor = null;
+  async function loadPreview(type) {
+    const g = window.MBTI_GATE;
+    if (!g || g.demo || pvFor === type) return;
+    pvFor = type;
+    const box = $("pvList");
+    try {
+      const posts = await g.latestPosts(type, 3);
+      if (pvFor !== type) return;
+      box.innerHTML = "";
+      if (!posts.length) {
+        box.innerHTML = `<p class="pv-empty">아직 ${type} 글이 없어요. 첫 글의 주인공이 되어 보세요!</p>`;
+      }
+      posts.forEach((p) => {
+        const a = document.createElement("a");
+        a.className = "pv";
+        a.href = "square.html?t=" + type;
+        const head = document.createElement("div");
+        head.className = "pv-h";
+        const e = document.createElement("span");
+        e.className = "pv-e";
+        e.textContent = TYPES[p.type].emoji;
+        const n = document.createElement("b");
+        n.textContent = p.nick;
+        const l = document.createElement("span");
+        l.className = "pv-l";
+        l.textContent = "♡ " + (p.likeCount || 0) + " · 💬 " + (p.commentCount || 0);
+        head.append(e, n, l);
+        const t = document.createElement("p");
+        t.className = "pv-t";
+        t.textContent = p.text;
+        a.append(head, t);
+        box.appendChild(a);
+      });
+      $("sqPreview").hidden = false;
+    } catch (e) {
+      console.warn(e);
+      pvFor = null;
+    }
+  }
+
+  window.addEventListener("mbti-auth", () => {
+    if (!current) return;
+    applyGate();
+    loadPreview(current.type);
+  });
+
+  document.querySelectorAll("[data-login]").forEach((b) => {
+    const kind = b.dataset.login;
+    if (kind !== "google" && !window.SOCIAL_AUTH_URL) b.hidden = true;
+    b.addEventListener("click", () => {
+      const g = window.MBTI_GATE;
+      if (!g) return;
+      if (kind === "google") g.loginGoogle(); else g.loginSocial(kind);
+    });
+  });
+
+  // 오늘의 수다 주제 답글
+  try { const d = sessionStorage.getItem("tq_draft"); if (d) $("tqIn").value = d; } catch (e) {}
+  $("tqIn").addEventListener("input", () => { try { sessionStorage.setItem("tq_draft", $("tqIn").value); } catch (e) {} });
+  $("tqSend").addEventListener("click", () => {
+    const text = $("tqIn").value.trim();
+    if (!text) { $("tqIn").focus(); return; }
+    if (!gateUser()) {
+      toast("무료 로그인 후 광장에 올릴 수 있어요");
+      $("gate").scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const topic = todayTopic();
+    sessionStorage.setItem("sq_draft", `[오늘의 주제] ${topic}\n${text}`);
+    sessionStorage.removeItem("tq_draft");
+    location.href = "square.html?t=" + current.type;
+  });
+
   /* ---------- 연결 ---------- */
   buildScale();
   buildTypes();
@@ -420,7 +525,6 @@
     const p = (qs.get("p") || "").split("-").map(Number);
     const ok = p.length === 4 && p.every((x) => x >= 0 && x <= 100);
     showResult(r, ok ? { EI: p[0], SN: p[1], TF: p[2], JP: p[3] } : null);
-    if (ok) $("saveImgBtn").hidden = false;
     $("retryBtn").textContent = "나도 검사하기";
   } else {
     const s = load();
