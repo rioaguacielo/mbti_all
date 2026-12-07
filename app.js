@@ -1,0 +1,431 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const STORE = "mbti_all_v2";
+  const N = QUESTIONS.length;
+  const PER_AXIS = N / 4;
+  const DOT_K = [1, 0.84, 0.7, 0.58, 0.7, 0.84, 1];
+
+  let idx = 0;
+  let answers = new Array(N).fill(null);
+  let current = null; // { type, pct } 지금 보고 있는 결과
+  let busy = false;
+
+  /* ---------- 공통 ---------- */
+  function show(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    $(id).classList.add("active");
+    window.scrollTo({ top: 0 });
+  }
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  function groupOf(type) {
+    if (type[1] === "N") return type[2] === "T" ? "NT" : "NF";
+    return type[3] === "J" ? "SJ" : "SP";
+  }
+
+  function hardOf(type) {
+    const flip = { E: "I", I: "E", S: "N", N: "S", T: "F", F: "T", J: "P", P: "J" };
+    const opposite = type.split("").map((c) => flip[c]).join("");
+    const second = type[0] + flip[type[1]] + flip[type[2]] + type[3];
+    return [opposite, second];
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ idx, answers })); } catch (e) {}
+  }
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; }
+  }
+  function clearSave() {
+    try { localStorage.removeItem(STORE); } catch (e) {}
+  }
+
+  /* ---------- 문항 ---------- */
+  function buildScale() {
+    const scale = $("scale");
+    scale.innerHTML = "";
+    DOT_K.forEach((k, i) => {
+      const b = document.createElement("button");
+      b.className = "dot";
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-label", ["전혀 아니다", "아니다", "약간 아니다", "보통", "약간 그렇다", "그렇다", "매우 그렇다"][i]);
+      b.style.setProperty("--k", k);
+      b.style.setProperty("--dc", i < 3 ? "var(--left)" : i > 3 ? "var(--right)" : "#B8B4C2");
+      b.addEventListener("click", () => pick(i - 3));
+      scale.appendChild(b);
+    });
+  }
+
+  function render() {
+    const q = QUESTIONS[idx];
+    $("qNum").textContent = "Q" + (idx + 1);
+    $("qText").textContent = q.t;
+    $("count").textContent = idx + 1 + " / " + N;
+    $("bar").style.width = (idx / N) * 100 + "%";
+    $("backBtn").disabled = idx === 0;
+    [...$("scale").children].forEach((d, i) => {
+      const on = answers[idx] === i - 3;
+      d.classList.toggle("on", on);
+      d.setAttribute("aria-checked", on);
+    });
+    const card = $("qCard");
+    card.classList.remove("swap");
+    void card.offsetWidth;
+    card.classList.add("swap");
+  }
+
+  function pick(v) {
+    if (busy) return;
+    answers[idx] = v;
+    save();
+    [...$("scale").children].forEach((d, i) => d.classList.toggle("on", i - 3 === v));
+    busy = true;
+    setTimeout(() => {
+      busy = false;
+      if (idx < N - 1) {
+        idx++;
+        save();
+        render();
+      } else {
+        $("bar").style.width = "100%";
+        finish();
+      }
+    }, 260);
+  }
+
+  function start(resume) {
+    if (!resume) {
+      idx = 0;
+      answers = new Array(N).fill(null);
+      clearSave();
+    }
+    history.replaceState(null, "", location.pathname);
+    show("quiz");
+    render();
+  }
+
+  /* ---------- 채점 ---------- */
+  function score() {
+    const sum = { EI: 0, SN: 0, TF: 0, JP: 0 };
+    QUESTIONS.forEach((q, i) => {
+      const v = answers[i] || 0;
+      sum[q.a] += q.p === AXES[q.a].left ? v : -v;
+    });
+    const pct = {};
+    let type = "";
+    for (const a of ["EI", "SN", "TF", "JP"]) {
+      const left = Math.round(50 + (sum[a] / (PER_AXIS * 3)) * 50);
+      pct[a] = left;
+      type += left > 50 ? AXES[a].left : AXES[a].right;
+    }
+    return { type, pct };
+  }
+
+  function finish() {
+    const r = score();
+    clearSave();
+    show("loading");
+    setTimeout(() => {
+      showResult(r.type, r.pct);
+      history.replaceState(null, "", "?r=" + r.type + "&p=" + ["EI", "SN", "TF", "JP"].map((a) => r.pct[a]).join("-"));
+    }, 1500);
+  }
+
+  /* ---------- 캐릭터 ---------- */
+  function charSVG(type, color) {
+    const E = type[0] === "E", N = type[1] === "N", F = type[2] === "F", J = type[3] === "J";
+    const eyes = E
+      ? `<circle cx="57" cy="76" r="9" fill="#1C1A27"/><circle cx="93" cy="76" r="9" fill="#1C1A27"/>
+         <circle cx="60" cy="72" r="3" fill="#fff"/><circle cx="96" cy="72" r="3" fill="#fff"/>`
+      : `<path d="M48 78 q9 -9 18 0" stroke="#1C1A27" stroke-width="5" fill="none" stroke-linecap="round"/>
+         <path d="M84 78 q9 -9 18 0" stroke="#1C1A27" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    const mouth = F
+      ? `<path d="M62 98 q13 14 26 0" fill="#1C1A27"/><path d="M68 103 q7 5 14 0" fill="#FB7185"/>`
+      : `<path d="M64 101 q12 5 24 -3" stroke="#1C1A27" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+    const top = N
+      ? `<path d="M75 18 C75 8 80 2 86 -2" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+         <path d="M86 -2 l3 6 6 1 -4.5 4 1 6 -5.5 -3 -5.5 3 1 -6 -4.5 -4 6 -1z" fill="#FDE047"/>`
+      : `<path d="M54 20 q21 -14 42 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    const deco = J
+      ? `<rect x="104" y="112" width="22" height="16" rx="3" fill="#fff" opacity=".9"/><path d="M108 118 h14 M108 123 h9" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>`
+      : `<circle cx="28" cy="40" r="4" fill="#fff" opacity=".7"/><circle cx="20" cy="56" r="2.5" fill="#fff" opacity=".6"/>`;
+    return `<svg viewBox="0 -8 150 158" aria-hidden="true">
+      ${top}
+      <path d="M75 16 C114 16 136 44 136 80 C136 118 110 142 75 142 C38 142 14 118 14 80 C14 44 36 16 75 16Z" fill="#fff"/>
+      <path d="M75 16 C114 16 136 44 136 80 C136 118 110 142 75 142 C38 142 14 118 14 80 C14 44 36 16 75 16Z" fill="${color}" opacity=".10"/>
+      ${eyes}
+      <ellipse cx="44" cy="94" rx="9" ry="5.5" fill="${color}" opacity=".35"/>
+      <ellipse cx="106" cy="94" rx="9" ry="5.5" fill="${color}" opacity=".35"/>
+      ${mouth}
+      ${deco}
+    </svg>`;
+  }
+
+  /* ---------- 결과 ---------- */
+  function setTab(k) {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.k === k));
+    if (current) $("rTab").textContent = TYPES[current.type][k];
+  }
+
+  function matchCard(t) {
+    const g = GROUPS[groupOf(t)];
+    const b = document.createElement("button");
+    b.className = "mcard";
+    b.style.setProperty("--mc", g.color);
+    b.innerHTML = `<span class="e">${TYPES[t].emoji}</span><span><b>${t}</b><small>${TYPES[t].nick}</small></span>`;
+    b.addEventListener("click", () => openType(t));
+    return b;
+  }
+
+  function showResult(type, pct) {
+    const d = TYPES[type];
+    if (!d) return;
+    const gk = groupOf(type);
+    const g = GROUPS[gk];
+    current = { type, pct };
+    document.documentElement.style.setProperty("--g", g.color);
+    document.documentElement.style.setProperty("--gs", g.soft);
+
+    $("rGroup").textContent = g.name + " 그룹 · " + gk;
+    $("rChar").innerHTML = charSVG(type, g.color) + `<span class="badge">${d.emoji}</span>`;
+    $("rType").textContent = type;
+    $("rNick").textContent = d.nick;
+    $("rLine").textContent = d.line;
+
+    // 성향 그래프
+    const axesCard = $("rAxes").closest(".card");
+    if (pct) {
+      axesCard.hidden = false;
+      const box = $("rAxes");
+      box.innerHTML = "";
+      const border = [];
+      for (const a of ["EI", "SN", "TF", "JP"]) {
+        const ax = AXES[a];
+        const L = pct[a], R = 100 - L;
+        const leftWin = L > 50;
+        if (Math.abs(L - 50) <= 5) border.push(`${ax.lName}(${ax.left})·${ax.rName}(${ax.right})`);
+        const row = document.createElement("div");
+        row.className = "axis";
+        row.innerHTML = `
+          <div class="axis-h">
+            <span class="side ${leftWin ? "win" : ""}"><b>${L}%</b> ${ax.left} ${ax.lName}</span>
+            <span class="t">${ax.title}</span>
+            <span class="side ${!leftWin ? "win" : ""}">${ax.rName} ${ax.right} <b>${R}%</b></span>
+          </div>
+          <div class="track"><div class="fill ${leftWin ? "l" : "r"}"></div><span class="mid"></span></div>`;
+        box.appendChild(row);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          row.querySelector(".fill").style.width = Math.max(leftWin ? L : R, 4) + "%";
+        }));
+      }
+      $("rBorder").textContent = border.length
+        ? `${border.join(", ")} 성향은 거의 반반이에요. 상황에 따라 양쪽 모습이 다 나올 수 있어요.`
+        : "";
+    } else {
+      axesCard.hidden = true;
+    }
+
+    $("rDesc").textContent = d.desc;
+    $("rSays").innerHTML = d.says.map((s) => `<span class="bubble">“${s}”</span>`).join("");
+    $("rStr").innerHTML = d.strengths.map((s) => `<li>${s}</li>`).join("");
+    $("rGrow").innerHTML = d.growth.map((s) => `<li>${s}</li>`).join("");
+    $("rJobs").innerHTML = d.jobs.map((s) => `<li>${s}</li>`).join("");
+    setTab("love");
+
+    const best = $("rBest"), hard = $("rHard");
+    best.innerHTML = "";
+    hard.innerHTML = "";
+    BEST[type].forEach((t) => best.appendChild(matchCard(t)));
+    hardOf(type).forEach((t) => hard.appendChild(matchCard(t)));
+
+    $("saveImgBtn").hidden = !pct;
+    $("retryBtn").textContent = pct ? "다시 검사하기" : "나도 검사하기";
+    show("result");
+  }
+
+  function openType(t) {
+    showResult(t, null);
+    history.replaceState(null, "", "?r=" + t);
+  }
+
+  /* ---------- 16유형 ---------- */
+  function buildTypes() {
+    const grid = $("typesGrid");
+    grid.innerHTML = "";
+    for (const gk of ["NT", "NF", "SJ", "SP"]) {
+      const g = GROUPS[gk];
+      const h = document.createElement("p");
+      h.className = "tgroup";
+      h.style.setProperty("--mc", g.color);
+      h.textContent = g.name + " · " + gk;
+      grid.appendChild(h);
+      Object.keys(TYPES).filter((t) => groupOf(t) === gk).forEach((t) => {
+        const b = document.createElement("button");
+        b.className = "tcard";
+        b.style.setProperty("--mc", g.color);
+        b.innerHTML = `<span class="e">${TYPES[t].emoji}</span><b>${t}</b><span>${TYPES[t].nick}</span>`;
+        b.addEventListener("click", () => openType(t));
+        grid.appendChild(b);
+      });
+    }
+  }
+
+  /* ---------- 공유 이미지 ---------- */
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  async function makeImage() {
+    const { type, pct } = current;
+    const d = TYPES[type];
+    const g = GROUPS[groupOf(type)];
+    const F = '"Pretendard Variable", Pretendard, sans-serif';
+    try { await document.fonts.load(`800 40px "Pretendard Variable"`); } catch (e) {}
+
+    const c = document.createElement("canvas");
+    c.width = 1080; c.height = 1350;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = g.color;
+    ctx.fillRect(0, 0, 1080, 1350);
+    ctx.fillStyle = "rgba(255,255,255,.1)";
+    ctx.beginPath(); ctx.arc(960, 120, 260, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(80, 560, 180, 0, Math.PI * 2); ctx.fill();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    ctx.font = `700 36px ${F}`;
+    ctx.fillText("나의 성격 유형은", 540, 150);
+    ctx.font = `90px sans-serif`;
+    ctx.fillText(d.emoji, 540, 270);
+    ctx.fillStyle = "#fff";
+    ctx.font = `900 190px ${F}`;
+    ctx.fillText(type, 540, 450);
+    ctx.font = `800 64px ${F}`;
+    ctx.fillText(d.nick, 540, 545);
+    ctx.font = `500 34px ${F}`;
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    ctx.fillText(d.line, 540, 605);
+
+    ctx.fillStyle = "#fff";
+    roundRect(ctx, 80, 670, 920, 560, 48);
+    ctx.fill();
+
+    let y = 750;
+    for (const a of ["EI", "SN", "TF", "JP"]) {
+      const ax = AXES[a];
+      const L = pct[a], R = 100 - L, lw = L > 50;
+      ctx.font = `800 34px ${F}`;
+      ctx.textAlign = "left";
+      ctx.fillStyle = lw ? "#1C1A27" : "#A8A4B3";
+      ctx.fillText(`${ax.left} ${ax.lName} ${L}%`, 140, y);
+      ctx.textAlign = "right";
+      ctx.fillStyle = !lw ? "#1C1A27" : "#A8A4B3";
+      ctx.fillText(`${R}% ${ax.rName} ${ax.right}`, 940, y);
+      ctx.fillStyle = "#F2EFEA";
+      roundRect(ctx, 140, y + 22, 800, 24, 12); ctx.fill();
+      ctx.fillStyle = g.color;
+      const w = Math.max(800 * (lw ? L : R) / 100, 24);
+      roundRect(ctx, lw ? 140 : 940 - w, y + 22, w, 24, 12); ctx.fill();
+      y += 105;
+    }
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#4B4858";
+    ctx.font = `600 30px ${F}`;
+    ctx.fillText("강점 · " + d.strengths.slice(0, 3).join(" · "), 540, 1180);
+
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    ctx.font = `700 32px ${F}`;
+    ctx.fillText("omnicanvas.kr/mbti_all", 540, 1290);
+    return c;
+  }
+
+  async function saveImage() {
+    if (!current || !current.pct) return;
+    const c = await makeImage();
+    c.toBlob(async (blob) => {
+      const name = `my-type-${current.type}.png`;
+      const file = new File([blob], name, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {
+        try { await navigator.share({ files: [file], title: "나의 성격 유형" }); return; } catch (e) { if (e.name === "AbortError") return; }
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast("결과 이미지를 저장했어요");
+    }, "image/png");
+  }
+
+  async function shareLink() {
+    const url = location.href;
+    const text = current ? `나는 ${current.type} ${TYPES[current.type].nick}! 너는 어떤 유형이야?` : "성격 유형 검사";
+    if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {
+      try { await navigator.share({ title: "성격 유형 검사", text, url }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(text + " " + url);
+      toast("링크를 복사했어요");
+    } catch (e) {
+      prompt("아래 링크를 복사하세요", url);
+    }
+  }
+
+  /* ---------- 연결 ---------- */
+  buildScale();
+  buildTypes();
+
+  $("startBtn").addEventListener("click", () => start(false));
+  $("resumeBtn").addEventListener("click", () => start(true));
+  $("backBtn").addEventListener("click", () => { if (idx > 0) { idx--; save(); render(); } });
+  $("retryBtn").addEventListener("click", () => start(false));
+  $("saveImgBtn").addEventListener("click", saveImage);
+  $("shareBtn").addEventListener("click", shareLink);
+  $("allTypesBtn").addEventListener("click", () => show("types"));
+  $("allTypesBtn2").addEventListener("click", () => show("types"));
+  $("typesBack").addEventListener("click", () => {
+    history.replaceState(null, "", location.pathname);
+    show("intro");
+  });
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => setTab(t.dataset.k)));
+
+  document.addEventListener("keydown", (e) => {
+    if (!$("quiz").classList.contains("active")) return;
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 7) pick(n - 4);
+    if (e.key === "Backspace" || e.key === "ArrowLeft") $("backBtn").click();
+  });
+
+  // 링크로 들어온 결과, 또는 이어하기
+  const qs = new URLSearchParams(location.search);
+  const r = (qs.get("r") || "").toUpperCase();
+  if (TYPES[r]) {
+    const p = (qs.get("p") || "").split("-").map(Number);
+    const ok = p.length === 4 && p.every((x) => x >= 0 && x <= 100);
+    showResult(r, ok ? { EI: p[0], SN: p[1], TF: p[2], JP: p[3] } : null);
+    if (ok) $("saveImgBtn").hidden = false;
+    $("retryBtn").textContent = "나도 검사하기";
+  } else {
+    const s = load();
+    if (s && Array.isArray(s.answers) && s.answers.length === N && s.answers.some((x) => x !== null)) {
+      answers = s.answers;
+      idx = Math.min(s.idx || 0, N - 1);
+      $("resumeBtn").hidden = false;
+      $("resumeBtn").textContent = `이어서 하기 (${idx + 1}번부터)`;
+    }
+  }
+})();

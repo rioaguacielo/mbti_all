@@ -1,938 +1,163 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MBTI 성격유형 검사</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        :root {
-            --bg-primary: #0F172A;
-            --bg-secondary: #1E293B;
-            --bg-card: #1E293B;
-            --text-primary: #F8FAFC;
-            --text-secondary: #CBD5E1;
-            --text-muted: #94A3B8;
-            --accent-cyan: #22D3EE;
-            --accent-sky: #38BDF8;
-            --accent-orange: #F97316;
-            --border-color: #334155;
-            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
-            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background-image:
-                radial-gradient(at 0% 0%, rgba(34, 211, 238, 0.08) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.08) 0px, transparent 50%);
-        }
-
-        .container {
-            width: 100%;
-            max-width: 700px;
-        }
-
-        .screen {
-            display: none;
-            animation: fadeIn 0.4s ease-out;
-        }
-
-        .screen.active {
-            display: block;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Welcome Screen */
-        .welcome-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 48px 40px;
-            box-shadow: var(--shadow-lg);
-            text-align: center;
-        }
-
-        .welcome-icon {
-            width: 80px;
-            height: 80px;
-            margin: 0 auto 24px;
-            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-sky));
-            border-radius: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 40px;
-            box-shadow: 0 0 32px rgba(34, 211, 238, 0.3);
-        }
-
-        h1 {
-            font-size: 32px;
-            font-weight: 700;
-            margin-bottom: 12px;
-            letter-spacing: -0.02em;
-        }
-
-        .subtitle {
-            color: var(--text-secondary);
-            font-size: 16px;
-            margin-bottom: 32px;
-            line-height: 1.6;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
-            margin: 32px 0;
-        }
-
-        .info-item {
-            background: var(--bg-primary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px 16px;
-        }
-
-        .info-label {
-            color: var(--text-muted);
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 8px;
-        }
-
-        .info-value {
-            color: var(--accent-cyan);
-            font-size: 24px;
-            font-weight: 700;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-sky));
-            color: var(--bg-primary);
-            border: none;
-            padding: 16px 48px;
-            font-size: 16px;
-            font-weight: 600;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            box-shadow: 0 0 24px rgba(34, 211, 238, 0.3);
-            font-family: inherit;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0 32px rgba(34, 211, 238, 0.5);
-        }
-
-        .btn-primary:active {
-            transform: translateY(0);
-        }
-
-        /* Question Screen */
-        .question-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 32px;
-            box-shadow: var(--shadow-lg);
-        }
-
-        .progress-container {
-            margin-bottom: 32px;
-        }
-
-        .progress-label {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 12px;
-            font-size: 14px;
-            color: var(--text-secondary);
-        }
-
-        .progress-bar {
-            height: 6px;
-            background: var(--bg-primary);
-            border-radius: 3px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-sky));
-            border-radius: 3px;
-            transition: width 0.3s ease;
-            box-shadow: 0 0 12px rgba(34, 211, 238, 0.5);
-        }
-
-        .question-number {
-            color: var(--accent-cyan);
-            font-size: 14px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 16px;
-        }
-
-        .question-text {
-            font-size: 22px;
-            font-weight: 600;
-            line-height: 1.4;
-            margin-bottom: 32px;
-            color: var(--text-primary);
-        }
-
-        .options {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .option {
-            background: var(--bg-primary);
-            border: 2px solid var(--border-color);
-            border-radius: 12px;
-            padding: 16px 20px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .option::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 0;
-            height: 100%;
-            width: 0;
-            background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), rgba(56, 189, 248, 0.1));
-            transition: width 0.2s ease;
-        }
-
-        .option:hover {
-            border-color: var(--accent-cyan);
-            transform: translateX(4px);
-        }
-
-        .option:hover::before {
-            width: 100%;
-        }
-
-        .option-radio {
-            width: 20px;
-            height: 20px;
-            border: 2px solid var(--border-color);
-            border-radius: 50%;
-            flex-shrink: 0;
-            position: relative;
-            transition: all 0.2s ease;
-            z-index: 1;
-        }
-
-        .option:hover .option-radio {
-            border-color: var(--accent-cyan);
-        }
-
-        .option.selected {
-            border-color: var(--accent-cyan);
-            background: rgba(34, 211, 238, 0.05);
-        }
-
-        .option.selected .option-radio {
-            border-color: var(--accent-cyan);
-            background: var(--accent-cyan);
-            box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.2);
-        }
-
-        .option.selected .option-radio::after {
-            content: '';
-            position: absolute;
-            width: 8px;
-            height: 8px;
-            background: var(--bg-primary);
-            border-radius: 50%;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-        }
-
-        .option-text {
-            font-size: 15px;
-            color: var(--text-secondary);
-            z-index: 1;
-            flex: 1;
-        }
-
-        .option.selected .option-text {
-            color: var(--text-primary);
-            font-weight: 500;
-        }
-
-        .nav-buttons {
-            display: flex;
-            gap: 12px;
-            margin-top: 32px;
-        }
-
-        .btn-secondary {
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            border: 2px solid var(--border-color);
-            padding: 14px 32px;
-            font-size: 15px;
-            font-weight: 600;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-family: inherit;
-        }
-
-        .btn-secondary:hover {
-            border-color: var(--accent-cyan);
-            background: rgba(34, 211, 238, 0.05);
-        }
-
-        .btn-secondary:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-
-        .btn-next {
-            flex: 1;
-            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-sky));
-            color: var(--bg-primary);
-            border: none;
-            padding: 14px 32px;
-            font-size: 15px;
-            font-weight: 600;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-family: inherit;
-        }
-
-        .btn-next:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(34, 211, 238, 0.4);
-        }
-
-        .btn-next:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-
-        /* Result Screen */
-        .result-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 40px;
-            box-shadow: var(--shadow-lg);
-        }
-
-        .result-header {
-            text-align: center;
-            margin-bottom: 40px;
-        }
-
-        .result-type {
-            display: inline-block;
-            font-size: 56px;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-sky));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            margin-bottom: 16px;
-        }
-
-        .result-name {
-            font-size: 28px;
-            font-weight: 600;
-            margin-bottom: 8px;
-        }
-
-        .result-tagline {
-            color: var(--text-secondary);
-            font-size: 16px;
-        }
-
-        .dimensions {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 16px;
-            margin-bottom: 32px;
-        }
-
-        .dimension-card {
-            background: var(--bg-primary);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-        }
-
-        .dimension-label {
-            color: var(--text-muted);
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 8px;
-        }
-
-        .dimension-value {
-            font-size: 20px;
-            font-weight: 700;
-            color: var(--accent-cyan);
-            margin-bottom: 12px;
-        }
-
-        .dimension-bar {
-            height: 6px;
-            background: var(--bg-secondary);
-            border-radius: 3px;
-            overflow: hidden;
-            margin-bottom: 8px;
-        }
-
-        .dimension-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-sky));
-            border-radius: 3px;
-            box-shadow: 0 0 8px rgba(34, 211, 238, 0.4);
-        }
-
-        .dimension-desc {
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-
-        .result-section {
-            margin-bottom: 32px;
-        }
-
-        .section-title {
-            font-size: 18px;
-            font-weight: 600;
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .section-title::before {
-            content: '';
-            width: 4px;
-            height: 20px;
-            background: linear-gradient(180deg, var(--accent-cyan), var(--accent-sky));
-            border-radius: 2px;
-        }
-
-        .description {
-            color: var(--text-secondary);
-            line-height: 1.7;
-            margin-bottom: 16px;
-        }
-
-        .traits-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-        }
-
-        .trait {
-            background: var(--bg-primary);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 12px 16px;
-            font-size: 14px;
-            color: var(--text-secondary);
-        }
-
-        .strength {
-            border-left: 3px solid var(--accent-cyan);
-        }
-
-        .weakness {
-            border-left: 3px solid var(--accent-orange);
-        }
-
-        .btn-restart {
-            width: 100%;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            border: 2px solid var(--border-color);
-            padding: 16px;
-            font-size: 16px;
-            font-weight: 600;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            margin-top: 24px;
-            font-family: inherit;
-        }
-
-        .btn-restart:hover {
-            border-color: var(--accent-cyan);
-            background: rgba(34, 211, 238, 0.05);
-        }
-
-        @media (max-width: 640px) {
-            .welcome-card, .question-card, .result-card {
-                padding: 32px 24px;
-            }
-
-            h1 {
-                font-size: 28px;
-            }
-
-            .info-grid {
-                grid-template-columns: 1fr;
-                gap: 12px;
-            }
-
-            .question-text {
-                font-size: 19px;
-            }
-
-            .dimensions {
-                grid-template-columns: 1fr;
-            }
-
-            .traits-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .result-type {
-                font-size: 48px;
-            }
-
-            .result-name {
-                font-size: 24px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MBTI 성격 유형 검사 · 16가지 유형</title>
+  <meta name="description" content="48문항, 약 7분. 4가지 성향을 퍼센트로 보여 주고 연애·일·궁합까지 알려 주는 성격 유형 검사.">
+  <meta property="og:title" content="나는 어떤 유형일까? 16가지 성격 유형 검사">
+  <meta property="og:description" content="48문항으로 알아보는 내 성격 유형. 연애 스타일, 일하는 방식, 궁합까지.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <!-- Welcome Screen -->
-        <div id="welcome-screen" class="screen active">
-            <div class="welcome-card">
-                <div class="welcome-icon">🧠</div>
-                <h1>MBTI 성격유형 검사</h1>
-                <p class="subtitle">나를 발견하는 가장 정확한 여정</p>
+  <div class="bg-blobs" aria-hidden="true">
+    <span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="b b4"></span>
+  </div>
 
-                <div class="info-grid">
-                    <div class="info-item">
-                        <div class="info-label">질문 수</div>
-                        <div class="info-value">28</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">소요 시간</div>
-                        <div class="info-value">5분</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">유형 수</div>
-                        <div class="info-value">16</div>
-                    </div>
-                </div>
+  <main class="wrap">
+    <!-- 시작 -->
+    <section id="intro" class="screen active">
+      <div class="intro-chars" aria-hidden="true">
+        <div class="mini" style="--c:#4F46E5">♟️</div>
+        <div class="mini" style="--c:#E11D48">🎈</div>
+        <div class="mini" style="--c:#0D9488">🧸</div>
+        <div class="mini" style="--c:#D97706">⚡</div>
+      </div>
+      <p class="eyebrow">MBTI · 16 TYPES</p>
+      <h1>나는 어떤 사람일까?<br><span class="hl">성격 유형 검사</span></h1>
+      <p class="lead">솔직하게, 너무 오래 고민하지 말고<br>지금의 나에 가까운 쪽을 골라 주세요.</p>
 
-                <button class="btn-primary" onclick="startTest()">검사 시작하기</button>
-            </div>
+      <ul class="facts">
+        <li><b>48</b><span>문항</span></li>
+        <li><b>7분</b><span>소요</span></li>
+        <li><b>4축</b><span>퍼센트 분석</span></li>
+      </ul>
+
+      <button class="btn big" id="startBtn">검사 시작하기</button>
+      <button class="btn ghost" id="resumeBtn" hidden>이어서 하기</button>
+      <button class="link" id="allTypesBtn">16가지 유형 구경하기</button>
+
+      <details class="how">
+        <summary>정확도를 높이려고 이렇게 만들었어요</summary>
+        <ul>
+          <li>성향마다 12문항, 모두 48문항이에요. 문항이 많을수록 한두 문항에 결과가 휘둘리지 않아요.</li>
+          <li>같은 성향을 묻는 문항을 양쪽 방향으로 절반씩 섞었어요. 무엇이든 "그렇다"를 누르는 습관이 결과를 한쪽으로 몰지 않게 하려는 거예요.</li>
+          <li>"그렇다/아니다" 대신 7단계로 답해서 강도까지 반영해요.</li>
+          <li>결과는 유형 네 글자와 함께 성향별 퍼센트로 보여 줘요. 50%에 가까운 성향은 '양쪽 성향이 비슷함'으로 따로 알려 줘요.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- 문항 -->
+    <section id="quiz" class="screen">
+      <div class="quiz-top">
+        <button class="icon-btn" id="backBtn" aria-label="이전 문항">←</button>
+        <div class="progress"><div class="bar" id="bar"></div></div>
+        <span class="count" id="count">1 / 48</span>
+      </div>
+
+      <div class="q-card" id="qCard">
+        <p class="q-num" id="qNum">Q1</p>
+        <h2 class="q-text" id="qText"></h2>
+        <div class="scale" id="scale" role="radiogroup" aria-label="응답"></div>
+        <div class="scale-labels"><span>전혀 아니다</span><span>매우 그렇다</span></div>
+      </div>
+      <p class="tip">키보드 1~7로도 고를 수 있어요</p>
+    </section>
+
+    <!-- 분석 중 -->
+    <section id="loading" class="screen">
+      <div class="loader"><span></span><span></span><span></span><span></span></div>
+      <p class="loading-text">응답 48개를 분석하고 있어요…</p>
+    </section>
+
+    <!-- 결과 -->
+    <section id="result" class="screen">
+      <div class="hero-card" id="heroCard">
+        <p class="hero-group" id="rGroup"></p>
+        <div class="char" id="rChar"></div>
+        <p class="hero-type" id="rType"></p>
+        <h2 class="hero-nick" id="rNick"></h2>
+        <p class="hero-line" id="rLine"></p>
+      </div>
+
+      <div class="card">
+        <h3 class="sec">나의 성향 그래프</h3>
+        <div id="rAxes"></div>
+        <p class="note" id="rBorder"></p>
+      </div>
+
+      <div class="card">
+        <h3 class="sec">이런 사람이에요</h3>
+        <p class="body" id="rDesc"></p>
+        <div class="bubbles" id="rSays"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3 class="sec">💪 강점</h3>
+          <ul class="chips good" id="rStr"></ul>
         </div>
-
-        <!-- Question Screen -->
-        <div id="question-screen" class="screen">
-            <div class="question-card">
-                <div class="progress-container">
-                    <div class="progress-label">
-                        <span>진행률</span>
-                        <span id="progress-text">0%</span>
-                    </div>
-                    <div class="progress-bar">
-                        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
-                    </div>
-                </div>
-
-                <div class="question-number" id="question-number">질문 1/28</div>
-                <div class="question-text" id="question-text"></div>
-
-                <div class="options" id="options"></div>
-
-                <div class="nav-buttons">
-                    <button class="btn-secondary" id="prev-btn" onclick="prevQuestion()" disabled>이전</button>
-                    <button class="btn-next" id="next-btn" onclick="nextQuestion()" disabled>다음</button>
-                </div>
-            </div>
+        <div class="card">
+          <h3 class="sec">🌱 성장 포인트</h3>
+          <ul class="list" id="rGrow"></ul>
         </div>
+      </div>
 
-        <!-- Result Screen -->
-        <div id="result-screen" class="screen">
-            <div class="result-card">
-                <div class="result-header">
-                    <div class="result-type" id="result-type">ENFP</div>
-                    <div class="result-name" id="result-name">재기발랄한 활동가</div>
-                    <div class="result-tagline" id="result-tagline">열정적이고 창의적인 자유로운 영혼</div>
-                </div>
-
-                <div class="dimensions" id="dimensions"></div>
-
-                <div class="result-section">
-                    <div class="section-title">성격 특성</div>
-                    <div class="description" id="description"></div>
-                </div>
-
-                <div class="result-section">
-                    <div class="section-title">강점</div>
-                    <div class="traits-grid" id="strengths"></div>
-                </div>
-
-                <div class="result-section">
-                    <div class="section-title">성장 포인트</div>
-                    <div class="traits-grid" id="weaknesses"></div>
-                </div>
-
-                <button class="btn-restart" onclick="restartTest()">다시 검사하기</button>
-            </div>
+      <div class="card">
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-k="love" role="tab">💘 연애할 때</button>
+          <button class="tab" data-k="work" role="tab">💼 일할 때</button>
+          <button class="tab" data-k="stress" role="tab">🌧️ 지칠 때</button>
         </div>
-    </div>
+        <p class="body tab-body" id="rTab"></p>
+      </div>
 
-    <script>
-        // Questions database - 각 차원당 7개씩 총 28개
-        const questions = [
-            // E/I (외향/내향)
-            { text: "파티나 모임에서 에너지를 얻는다", dimension: "EI", direction: 1 },
-            { text: "새로운 사람을 만나는 것이 즐겁고 편하다", dimension: "EI", direction: 1 },
-            { text: "혼자 있는 시간보다 사람들과 함께하는 시간이 좋다", dimension: "EI", direction: 1 },
-            { text: "말하면서 생각을 정리하는 편이다", dimension: "EI", direction: 1 },
-            { text: "조용한 환경보다 활기찬 환경을 선호한다", dimension: "EI", direction: 1 },
-            { text: "다양한 사람들과 폭넓게 친분을 유지한다", dimension: "EI", direction: 1 },
-            { text: "먼저 말을 걸고 대화를 시작하는 편이다", dimension: "EI", direction: 1 },
+      <div class="card">
+        <h3 class="sec">어울리는 직업</h3>
+        <ul class="chips" id="rJobs"></ul>
+      </div>
 
-            // S/N (감각/직관)
-            { text: "현재에 집중하고 실질적인 것을 중요하게 생각한다", dimension: "SN", direction: -1 },
-            { text: "세부사항과 구체적인 사실을 잘 기억한다", dimension: "SN", direction: -1 },
-            { text: "경험을 통해 배우는 것을 선호한다", dimension: "SN", direction: -1 },
-            { text: "미래의 가능성보다 현재의 현실이 중요하다", dimension: "SN", direction: -1 },
-            { text: "은유나 비유보다 직접적인 표현을 선호한다", dimension: "SN", direction: -1 },
-            { text: "단계별로 순서대로 일을 처리하는 것이 편하다", dimension: "SN", direction: -1 },
-            { text: "검증된 방법을 따르는 것이 안전하다고 생각한다", dimension: "SN", direction: -1 },
+      <div class="card">
+        <h3 class="sec">재미로 보는 궁합</h3>
+        <div class="match">
+          <div>
+            <p class="match-h">찰떡궁합</p>
+            <div class="match-list" id="rBest"></div>
+          </div>
+          <div>
+            <p class="match-h">노력이 필요한 사이</p>
+            <div class="match-list" id="rHard"></div>
+          </div>
+        </div>
+      </div>
 
-            // T/F (사고/감정)
-            { text: "결정을 내릴 때 논리와 객관성을 우선시한다", dimension: "TF", direction: -1 },
-            { text: "감정보다 사실에 기반한 분석이 중요하다", dimension: "TF", direction: -1 },
-            { text: "공정함과 원칙이 개인적 상황보다 우선이다", dimension: "TF", direction: -1 },
-            { text: "비판적 사고와 문제 해결을 즐긴다", dimension: "TF", direction: -1 },
-            { text: "효율성이 사람들의 감정보다 중요할 때가 있다", dimension: "TF", direction: -1 },
-            { text: "객관적 기준으로 평가하는 것이 공평하다", dimension: "TF", direction: -1 },
-            { text: "감정 표현보다 문제 해결 방법을 제시하는 편이다", dimension: "TF", direction: -1 },
+      <div class="actions">
+        <button class="btn" id="saveImgBtn">결과 이미지 저장</button>
+        <button class="btn ghost" id="shareBtn">결과 링크 공유</button>
+        <button class="btn ghost" id="retryBtn">다시 검사하기</button>
+        <button class="link" id="allTypesBtn2">16가지 유형 모두 보기</button>
+      </div>
+    </section>
 
-            // J/P (판단/인식)
-            { text: "계획을 세우고 그대로 실행하는 것을 선호한다", dimension: "JP", direction: -1 },
-            { text: "미리 결정하고 준비하는 것이 편하다", dimension: "JP", direction: -1 },
-            { text: "일정과 마감을 철저히 지킨다", dimension: "JP", direction: -1 },
-            { text: "정리정돈된 환경에서 일하는 것이 좋다", dimension: "JP", direction: -1 },
-            { text: "즉흥적인 것보다 계획된 것을 선호한다", dimension: "JP", direction: -1 },
-            { text: "일을 미리 끝내고 여유를 갖는 것이 좋다", dimension: "JP", direction: -1 },
-            { text: "규칙과 구조가 있는 것이 편안하다", dimension: "JP", direction: -1 }
-        ];
+    <!-- 16유형 -->
+    <section id="types" class="screen">
+      <div class="types-head">
+        <button class="icon-btn" id="typesBack" aria-label="뒤로">←</button>
+        <h2>16가지 유형</h2>
+      </div>
+      <div class="types-grid" id="typesGrid"></div>
+    </section>
 
-        // MBTI type descriptions
-        const mbtiTypes = {
-            ISTJ: {
-                name: "세심한 현실주의자",
-                tagline: "책임감 있고 신뢰할 수 있는 실용주의자",
-                description: "논리적이고 사실적이며 체계적입니다. 철저하게 계획하고 실행하며, 약속과 책임을 중요하게 생각합니다. 전통과 규칙을 존중하며 안정적인 환경에서 최고의 능력을 발휘합니다.",
-                strengths: ["체계적이고 조직적", "책임감과 신뢰성", "논리적 분석력", "세부 사항에 강함"],
-                weaknesses: ["변화에 대한 저항", "감정 표현 어려움", "융통성 부족", "지나친 완벽주의"]
-            },
-            ISFJ: {
-                name: "헌신적인 수호자",
-                tagline: "따뜻하고 헌신적인 보호자",
-                description: "조용하고 친절하며 책임감이 강합니다. 다른 사람의 필요를 세심하게 챙기며, 안정적이고 조화로운 환경을 만드는 데 헌신합니다. 전통과 의무를 소중히 여깁니다.",
-                strengths: ["타인에 대한 배려심", "꼼꼼하고 성실함", "안정적이고 신뢰감", "실용적 지원 능력"],
-                weaknesses: ["자신의 필요 무시", "변화 적응 어려움", "갈등 회피 경향", "과도한 겸손함"]
-            },
-            INFJ: {
-                name: "통찰력 있는 이상주의자",
-                tagline: "깊이 있는 통찰력을 가진 조용한 영감가",
-                description: "이상주의적이고 원칙이 뚜렷합니다. 사람들의 성장과 발전을 돕는 것에 열정을 가지며, 깊은 통찰력으로 본질을 파악합니다. 의미 있는 관계와 목적을 추구합니다.",
-                strengths: ["깊은 통찰과 직관", "타인에 대한 공감", "창의적 문제 해결", "강한 가치관"],
-                weaknesses: ["완벽주의 성향", "번아웃 취약성", "비현실적 기대", "갈등 회피"]
-            },
-            INTJ: {
-                name: "전략적 사색가",
-                tagline: "독립적이고 전략적인 혁신가",
-                description: "독립적이고 분석적입니다. 복잡한 문제에 대한 전략적 해결책을 찾으며, 장기적 비전을 가지고 체계적으로 실행합니다. 지식과 역량 개발에 끊임없이 투자합니다.",
-                strengths: ["전략적 사고력", "독립적 실행력", "높은 기준 설정", "혁신적 아이디어"],
-                weaknesses: ["감정 표현 미숙", "지나친 비판적 태도", "사교성 부족", "고집스러움"]
-            },
-            ISTP: {
-                name: "논리적인 모험가",
-                tagline: "실용적이고 분석적인 문제 해결사",
-                description: "조용하고 관찰력이 뛰어나며 논리적입니다. 도구와 기술을 다루는 데 능숙하며, 실제로 작동하는 방식을 이해하고 개선하는 것을 즐깁니다. 유연하고 적응력이 높습니다.",
-                strengths: ["실용적 문제 해결", "논리적 분석력", "위기 대응 능력", "기술적 숙련도"],
-                weaknesses: ["장기 계획 어려움", "감정 소통 부족", "규칙 무시 경향", "헌신 회피"]
-            },
-            ISFP: {
-                name: "자유로운 예술가",
-                tagline: "온화하고 감성적인 창작자",
-                description: "조용하고 친절하며 예술적 감각이 뛰어납니다. 현재 순간을 즐기고 자신만의 방식으로 표현하는 것을 중요하게 생각합니다. 개방적이고 유연한 태도로 삶을 대합니다.",
-                strengths: ["예술적 감각", "유연하고 개방적", "조화로운 성격", "현재 중심적"],
-                weaknesses: ["장기 계획 부족", "비판에 민감함", "자기 표현 어려움", "우유부단함"]
-            },
-            INFP: {
-                name: "이상적인 중재자",
-                tagline: "깊은 감성과 이상을 가진 몽상가",
-                description: "이상주의적이고 충성스러우며 가치관이 뚜렷합니다. 사람과 아이디어에 대한 호기심이 많고, 자신과 타인의 가능성을 믿습니다. 진정성 있는 삶을 추구합니다.",
-                strengths: ["깊은 공감 능력", "창의적 표현력", "강한 가치관", "이상 추구"],
-                weaknesses: ["현실 감각 부족", "과도한 이상주의", "비판 취약성", "결정 지연"]
-            },
-            INTP: {
-                name: "논리적인 분석가",
-                tagline: "지적 호기심이 넘치는 사색가",
-                description: "논리적이고 분석적이며 객관적입니다. 이론과 추상적 개념에 흥미를 느끼며, 복잡한 문제를 해결하는 것을 즐깁니다. 독립적이고 지적 자율성을 중요하게 여깁니다.",
-                strengths: ["뛰어난 논리력", "독창적 사고", "객관적 분석", "지적 호기심"],
-                weaknesses: ["실행력 부족", "사회성 미흡", "감정 무시", "지나친 비판"]
-            },
-            ESTP: {
-                name: "활동적인 모험가",
-                tagline: "대담하고 실용적인 행동가",
-                description: "에너지 넘치고 행동 지향적입니다. 현실적이고 즉각적인 문제 해결을 선호하며, 위험을 감수하는 것을 두려워하지 않습니다. 사교적이고 적응력이 뛰어납니다.",
-                strengths: ["빠른 실행력", "위기 대응 능력", "사교적 매력", "현실적 판단"],
-                weaknesses: ["장기 계획 부족", "충동적 결정", "세부사항 간과", "규칙 무시"]
-            },
-            ESFP: {
-                name: "자유로운 엔터테이너",
-                tagline: "열정적이고 즐거운 삶의 주인공",
-                description: "외향적이고 친근하며 즉흥적입니다. 사람들과 함께하는 것을 즐기고, 현재 순간을 최대한 즐깁니다. 긍정적 에너지로 주변을 밝게 만듭니다.",
-                strengths: ["사교적 매력", "긍정적 에너지", "유연한 적응력", "실용적 센스"],
-                weaknesses: ["장기 계획 부재", "쉽게 산만함", "충동적 소비", "비판 회피"]
-            },
-            ENFP: {
-                name: "재기발랄한 활동가",
-                tagline: "열정적이고 창의적인 자유로운 영혼",
-                description: "열정적이고 창의적이며 사교적입니다. 새로운 가능성에 흥분하고, 사람들에게 영감을 주는 것을 좋아합니다. 자발적이고 유연한 태도로 삶을 대합니다.",
-                strengths: ["창의적 아이디어", "뛰어난 사교성", "열정과 에너지", "공감 능력"],
-                weaknesses: ["집중력 부족", "일관성 결여", "과도한 낙관", "실행력 미흡"]
-            },
-            ENTP: {
-                name: "논쟁을 즐기는 발명가",
-                tagline: "지적이고 창의적인 도전자",
-                description: "재치 있고 독창적이며 지적 도전을 즐깁니다. 새로운 아이디어와 가능성을 탐구하며, 논쟁을 통해 생각을 발전시킵니다. 변화와 혁신을 추구합니다.",
-                strengths: ["혁신적 사고", "뛰어난 논리력", "빠른 적응력", "지적 호기심"],
-                weaknesses: ["실행 완수 어려움", "논쟁 지향적", "세부사항 경시", "루틴 싫어함"]
-            },
-            ESTJ: {
-                name: "엄격한 관리자",
-                tagline: "체계적이고 실용적인 리더",
-                description: "조직적이고 실용적이며 결단력이 있습니다. 명확한 기준과 절차를 중요시하며, 효율적으로 일을 완수하는 데 능숙합니다. 전통과 질서를 존중합니다.",
-                strengths: ["강한 리더십", "체계적 실행력", "명확한 의사소통", "책임감"],
-                weaknesses: ["융통성 부족", "감정 간과", "지나친 통제", "변화 저항"]
-            },
-            ESFJ: {
-                name: "사교적인 외교관",
-                tagline: "따뜻하고 협조적인 조력자",
-                description: "친절하고 협조적이며 책임감이 강합니다. 다른 사람들을 돕고 조화로운 환경을 만드는 것을 중요하게 생각합니다. 사회적 관습과 전통을 존중합니다.",
-                strengths: ["뛰어난 사교성", "타인 배려심", "조직화 능력", "협력적 태도"],
-                weaknesses: ["비판에 민감", "자기주장 약함", "변화 적응 어려움", "과도한 헌신"]
-            },
-            ENFJ: {
-                name: "카리스마 있는 리더",
-                tagline: "열정적이고 영감을 주는 멘토",
-                description: "카리스마 있고 책임감이 강합니다. 다른 사람들의 성장과 발전을 돕는 것에 열정을 가지며, 조화롭고 긍정적인 환경을 만듭니다. 비전을 제시하고 사람들을 이끕니다.",
-                strengths: ["강한 리더십", "공감과 소통", "비전 제시", "타인 동기부여"],
-                weaknesses: ["과도한 이타심", "비판 취약성", "자기 돌봄 소홀", "이상주의"]
-            },
-            ENTJ: {
-                name: "대담한 통솔자",
-                tagline: "전략적이고 결단력 있는 지휘관",
-                description: "결단력 있고 전략적입니다. 장기적 목표를 설정하고 체계적으로 실행하는 데 뛰어나며, 효율성과 성과를 중요시합니다. 강력한 리더십으로 조직을 이끕니다.",
-                strengths: ["전략적 비전", "강력한 실행력", "효율적 조직화", "결단력"],
-                weaknesses: ["감정 소홀", "지나친 직설성", "완벽주의", "일 중독"]
-            }
-        };
+    <footer class="foot">
+      재미와 자기 이해를 위한 검사예요. 공식 MBTI® 검사가 아니며, 결과는 진단이 아니라 참고용이에요.
+    </footer>
+  </main>
 
-        // State
-        let currentQuestion = 0;
-        let answers = [];
-        let scores = { EI: 0, SN: 0, TF: 0, JP: 0 };
+  <div class="toast" id="toast"></div>
 
-        function startTest() {
-            showScreen('question-screen');
-            renderQuestion();
-        }
-
-        function renderQuestion() {
-            const question = questions[currentQuestion];
-            document.getElementById('question-number').textContent = `질문 ${currentQuestion + 1}/28`;
-            document.getElementById('question-text').textContent = question.text;
-
-            const options = ['매우 그렇지 않다', '그렇지 않다', '보통이다', '그렇다', '매우 그렇다'];
-            const optionsContainer = document.getElementById('options');
-            optionsContainer.innerHTML = '';
-
-            options.forEach((option, index) => {
-                const value = index - 2; // -2, -1, 0, 1, 2
-                const optionDiv = document.createElement('div');
-                optionDiv.className = 'option' + (answers[currentQuestion] === value ? ' selected' : '');
-                optionDiv.onclick = () => selectOption(value);
-                optionDiv.innerHTML = `
-                    <div class="option-radio"></div>
-                    <div class="option-text">${option}</div>
-                `;
-                optionsContainer.appendChild(optionDiv);
-            });
-
-            updateProgress();
-            updateButtons();
-        }
-
-        function selectOption(value) {
-            answers[currentQuestion] = value;
-            renderQuestion();
-        }
-
-        function updateProgress() {
-            const progress = ((currentQuestion + 1) / questions.length) * 100;
-            document.getElementById('progress-fill').style.width = `${progress}%`;
-            document.getElementById('progress-text').textContent = `${Math.round(progress)}%`;
-        }
-
-        function updateButtons() {
-            document.getElementById('prev-btn').disabled = currentQuestion === 0;
-            document.getElementById('next-btn').disabled = answers[currentQuestion] === undefined;
-            document.getElementById('next-btn').textContent = currentQuestion === questions.length - 1 ? '결과 보기' : '다음';
-        }
-
-        function prevQuestion() {
-            if (currentQuestion > 0) {
-                currentQuestion--;
-                renderQuestion();
-            }
-        }
-
-        function nextQuestion() {
-            if (answers[currentQuestion] === undefined) return;
-
-            if (currentQuestion < questions.length - 1) {
-                currentQuestion++;
-                renderQuestion();
-            } else {
-                calculateResults();
-            }
-        }
-
-        function calculateResults() {
-            scores = { EI: 0, SN: 0, TF: 0, JP: 0 };
-
-            questions.forEach((question, index) => {
-                const answer = answers[index];
-                scores[question.dimension] += answer * question.direction;
-            });
-
-            const type =
-                (scores.EI > 0 ? 'E' : 'I') +
-                (scores.SN > 0 ? 'N' : 'S') +
-                (scores.TF > 0 ? 'F' : 'T') +
-                (scores.JP > 0 ? 'P' : 'J');
-
-            showResults(type);
-        }
-
-        function showResults(type) {
-            const result = mbtiTypes[type];
-
-            document.getElementById('result-type').textContent = type;
-            document.getElementById('result-name').textContent = result.name;
-            document.getElementById('result-tagline').textContent = result.tagline;
-            document.getElementById('description').textContent = result.description;
-
-            // Dimensions
-            const dimensions = [
-                { label: '에너지 방향', value: scores.EI > 0 ? 'E (외향)' : 'I (내향)', score: Math.abs(scores.EI), max: 14, desc: scores.EI > 0 ? '사람들과의 상호작용에서 에너지 충전' : '혼자만의 시간에서 에너지 충전' },
-                { label: '인식 기능', value: scores.SN > 0 ? 'N (직관)' : 'S (감각)', score: Math.abs(scores.SN), max: 14, desc: scores.SN > 0 ? '가능성과 의미를 중시' : '현실과 경험을 중시' },
-                { label: '판단 기능', value: scores.TF > 0 ? 'F (감정)' : 'T (사고)', score: Math.abs(scores.TF), max: 14, desc: scores.TF > 0 ? '사람과 가치를 중시' : '논리와 원칙을 중시' },
-                { label: '생활 양식', value: scores.JP > 0 ? 'P (인식)' : 'J (판단)', score: Math.abs(scores.JP), max: 14, desc: scores.JP > 0 ? '유연하고 즉흥적' : '계획적이고 체계적' }
-            ];
-
-            const dimensionsContainer = document.getElementById('dimensions');
-            dimensionsContainer.innerHTML = '';
-            dimensions.forEach(dim => {
-                const percentage = (dim.score / dim.max) * 100;
-                dimensionsContainer.innerHTML += `
-                    <div class="dimension-card">
-                        <div class="dimension-label">${dim.label}</div>
-                        <div class="dimension-value">${dim.value}</div>
-                        <div class="dimension-bar">
-                            <div class="dimension-bar-fill" style="width: ${percentage}%"></div>
-                        </div>
-                        <div class="dimension-desc">${dim.desc}</div>
-                    </div>
-                `;
-            });
-
-            // Strengths
-            const strengthsContainer = document.getElementById('strengths');
-            strengthsContainer.innerHTML = '';
-            result.strengths.forEach(strength => {
-                strengthsContainer.innerHTML += `<div class="trait strength">${strength}</div>`;
-            });
-
-            // Weaknesses
-            const weaknessesContainer = document.getElementById('weaknesses');
-            weaknessesContainer.innerHTML = '';
-            result.weaknesses.forEach(weakness => {
-                weaknessesContainer.innerHTML += `<div class="trait weakness">${weakness}</div>`;
-            });
-
-            showScreen('result-screen');
-        }
-
-        function restartTest() {
-            currentQuestion = 0;
-            answers = [];
-            scores = { EI: 0, SN: 0, TF: 0, JP: 0 };
-            showScreen('welcome-screen');
-        }
-
-        function showScreen(screenId) {
-            document.querySelectorAll('.screen').forEach(screen => {
-                screen.classList.remove('active');
-            });
-            document.getElementById(screenId).classList.add('active');
-        }
-    </script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
