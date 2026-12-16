@@ -553,6 +553,7 @@
     title: "나는 어떤 사람일까? MBTI 성격 유형 검사",
     desc: "48문항 · 7분 · 무료. 결과 보고 같은 유형끼리 수다까지",
     text: "MBTI 검사 같이 해 보자! 너는 어떤 유형일까?",
+    image: window.MBTI_SHARE.BASE + "img/card/default.jpg",
     btn: "검사하러 가기",
   }));
   $("allTypesBtn").addEventListener("click", () => show("types"));

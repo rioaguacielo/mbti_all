@@ -24,8 +24,8 @@
   <meta name="apple-mobile-web-app-title" content="MBTI 광장">
   <link rel="stylesheet" href="fonts/hand.css">
   <link rel="stylesheet" href="style.css?v=16">
-  <link rel="stylesheet" href="square.css?v=16">
-  <link rel="stylesheet" href="theme.css?v=16">
+  <link rel="stylesheet" href="square.css?v=17">
+  <link rel="stylesheet" href="theme.css?v=17">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MBTI 광장">
   <meta property="og:title" content="MBTI 광장에서 같이 수다 떨자">
@@ -124,10 +124,10 @@
     <button id="tabShare"><span>📤</span>공유</button>
   </nav>
 
-  <script src="data.js"></script>
-  <script src="firebase-config.js"></script>
-  <script src="inapp.js"></script>
-  <script src="share.js"></script>
+  <script src="data.js?v=17"></script>
+  <script src="firebase-config.js?v=17"></script>
+  <script src="inapp.js?v=17"></script>
+  <script src="share.js?v=17"></script>
   <script type="module" src="square.js"></script>
   <script>document.getElementById("sqShare").onclick=document.getElementById("tabShare").onclick=()=>MBTI_SHARE.open({title:"MBTI 광장에서 같이 수다 떨자",desc:"오늘의 수다 주제에 같은 유형끼리 답하는 곳. 나랑 같은 유형은 뭐라고 했을까?",text:"MBTI 광장에서 같이 수다 떨자!",url:MBTI_SHARE.BASE+"square.html",image:MBTI_SHARE.BASE+"img/card/square.jpg",btn:"광장 놀러 가기"});</script>
 </body>
