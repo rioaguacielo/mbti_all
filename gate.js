@@ -1,19 +1,8 @@
 // 결과 화면용 로그인·저장·광장 미리보기 (index.html)
-const FB_VER = "10.12.2";
 const cfg = window.FIREBASE_CONFIG;
-const SOCIAL = window.SOCIAL_AUTH_URL;
 
 const gate = {
   user: undefined, // undefined=확인 중, null=로그아웃
-  async loginGoogle() {},
-  loginSocial(provider) {
-    const arr = new Uint8Array(18);
-    crypto.getRandomValues(arr);
-    const st = btoa(String.fromCharCode(...arr)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    sessionStorage.setItem("sq_state", st);
-    sessionStorage.setItem("sq_return", location.href);
-    location.href = SOCIAL.replace(/\/$/, "") + "/" + provider + "/start?state=" + st;
-  },
   async saveResult() {},
   async latestPosts() { return []; }
 };
@@ -24,20 +13,10 @@ function emit() { window.dispatchEvent(new CustomEvent("mbti-auth")); }
 async function init() {
   if (!cfg) { gate.user = null; gate.demo = true; emit(); return; }
   try {
-    const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
-    const [{ initializeApp }, A, F] = await Promise.all([
-      import(base + "firebase-app.js"),
-      import(base + "firebase-auth.js"),
-      import(base + "firebase-firestore.js")
-    ]);
+    const { initializeApp, A, F } = await import("./vendor/firebase.js");
     const app = initializeApp(cfg);
     const auth = A.getAuth(app);
     const db = F.getFirestore(app);
-
-    gate.loginGoogle = async () => {
-      try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); }
-      catch (e) { if (e.code !== "auth/popup-closed-by-user") alert("로그인하지 못했어요. 팝업 차단을 확인해 주세요."); }
-    };
 
     gate.saveResult = async (type, pct) => {
       const u = auth.currentUser;

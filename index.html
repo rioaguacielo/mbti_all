@@ -1,47 +1,18 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-B7FP7PVYQX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-B7FP7PVYQX');
-</script>
-
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MBTI 성격 유형 검사 · 16가지 유형</title>
+<meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>모두의 MBTI</title>
   <meta name="description" content="48문항, 약 7분. 4가지 성향을 퍼센트로 보여 주고 연애·일·궁합까지 알려 주는 성격 유형 검사.">
-  <meta property="og:title" content="나는 어떤 유형일까? 16가지 성격 유형 검사">
-  <meta property="og:description" content="48문항으로 알아보는 내 성격 유형. 연애 스타일, 일하는 방식, 궁합까지.">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="MBTI 광장">
-  <meta property="og:url" content="https://omnicanvas.kr/mbti_all/">
-  <meta property="og:image" content="https://omnicanvas.kr/mbti_all/img/share/default.png">
-  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="manifest" href="manifest.webmanifest?v=2">
-  <meta name="theme-color" content="#4F46E5">
+  <meta name="theme-color" content="#FFFFFF">
   <link rel="icon" href="icons/favicon-32-v2.png" sizes="32x32">
   <link rel="icon" href="icons/icon.svg?v=2" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="MBTI 광장">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <link rel="stylesheet" href="fonts/pretendard.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="toss.css">
 </head>
 <body data-screen="intro">
-  <div class="bg-blobs" aria-hidden="true">
-    <span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="b b4"></span>
-  </div>
-
-  <header class="appbar" id="appbar">
-    <a class="brand" href="./"><img src="icons/icon-192-v2.png" alt="" width="28" height="28"><span>MBTI 광장</span></a>
-  </header>
 
   <main class="wrap">
     <!-- 시작 -->
@@ -66,11 +37,10 @@
       </div>
 
       <div class="quick">
-        <button class="qk" id="allTypesBtn"><span class="qk-i">🧩</span><b>16가지 유형</b><small>전체 구경</small></button>
-        <a class="qk" href="square.html"><span class="qk-i">🗣️</span><b>MBTI 광장</b><small>유형별 수다</small></a>
-        <button class="qk" id="inviteBtn"><span class="qk-i">💌</span><b>친구 초대</b><small>같이 하기</small></button>
+        <button class="qk" id="allTypesBtn"><span class="qk-i">🧩</span><b>16가지 유형 구경하기</b><small>전체 보기</small></button>
+        <a class="qk" href="square.html"><span class="qk-i">🗣️</span><b>유형별 광장</b><small>같은 유형끼리 수다</small></a>
+        <button class="qk" id="inviteBtn"><span class="qk-i">💌</span><b>친구에게 검사 보내기</b><small>같이 하기</small></button>
       </div>
-      <button class="link" id="installBtn" hidden>📲 홈 화면에 앱으로 추가</button>
 
       <details class="how">
         <summary>정확도를 높이려고 이렇게 만들었어요</summary>
@@ -87,7 +57,7 @@
     <section id="quiz" class="screen">
       <div class="quiz-top">
         <button class="icon-btn" id="quitBtn" aria-label="검사 나가기" title="처음으로">✕</button>
-        <button class="icon-btn" id="backBtn" aria-label="이전 문항" title="이전 문항">←</button>
+        <button class="icon-btn" id="backBtn" aria-label="이전 문항">이전</button>
         <div class="progress"><div class="bar" id="bar"></div></div>
         <span class="count" id="count">1 / 48</span>
       </div>
@@ -116,23 +86,6 @@
         <p class="hero-type" id="rType"></p>
         <h2 class="hero-nick" id="rNick"></h2>
         <p class="hero-line" id="rLine"></p>
-      </div>
-
-      <div class="card gate" id="gate" hidden>
-        <p class="gate-badge">무료</p>
-        <h3 class="gate-t">1초 무료 로그인으로<br>상세 결과 보기</h3>
-        <ul class="gate-list">
-          <li>📊 4가지 성향 퍼센트 그래프</li>
-          <li>💘 연애·일할 때·지칠 때 모습</li>
-          <li>🤝 찰떡궁합 유형과 어울리는 직업</li>
-          <li>🖼️ 공유용 결과 이미지 저장</li>
-        </ul>
-        <div class="login-btns">
-          <button class="lbtn kakao" data-login="kakao"><span class="lb-i">💬</span>카카오로 1초 만에 보기</button>
-          <button class="lbtn naver" data-login="naver"><span class="lb-i lb-n">N</span>네이버로 보기</button>
-          <button class="lbtn google" data-login="google"><span class="lb-i lb-g">G</span>구글로 보기</button>
-        </div>
-        <p class="gate-note">완전 무료예요. 이메일·전화번호는 받지 않고, 내 결과는 저장돼서 다음에도 볼 수 있어요.</p>
       </div>
 
       <div id="details">
@@ -211,13 +164,13 @@
       </div>
       <a class="sq-cta" id="sqGo" href="square.html">
         <span class="sq-cta-e">🗣️</span>
-        <span><b>MBTI 광장에서 <span id="sqType"></span>끼리 수다 떨기</b><small>같은 유형, 다른 유형 친구들의 이야기를 들어 보세요</small></span>
+        <span><b><span id="sqType"></span> 광장에서 수다 떨기</b><small>같은 유형, 다른 유형 친구들의 이야기를 들어 보세요</small></span>
         <span class="sq-cta-arr">→</span>
       </a>
 
       <div class="actions">
         <button class="btn" id="saveImgBtn">결과 이미지 저장</button>
-        <button class="btn" id="shareBtn">📤 친구에게 결과 공유하기</button>
+        <button class="btn" id="shareBtn">친구에게 결과 공유하기</button>
         <button class="btn ghost" id="retryBtn">다시 검사하기</button>
         <button class="link" id="allTypesBtn2">16가지 유형 모두 보기</button>
       </div>
@@ -234,22 +187,22 @@
 
     <footer class="foot">
       재미와 자기 이해를 위한 검사예요. 공식 MBTI® 검사가 아니며, 결과는 진단이 아니라 참고용이에요.
-      <span class="contact">제휴·광고 문의 <a href="mailto:rio.agua.cielo@gmail.com?subject=%5BMBTI%20%EA%B4%91%EC%9E%A5%5D%20%EC%A0%9C%ED%9C%B4%C2%B7%EA%B4%91%EA%B3%A0%20%EB%AC%B8%EC%9D%98">rio.agua.cielo@gmail.com</a> · <a href="privacy.html">개인정보처리방침</a></span>
+      <a class="contact" href="privacy.html">개인정보처리방침</a>
     </footer>
   </main>
 
   <nav class="tabbar" id="tabbar" aria-label="메뉴">
-    <a href="./" class="on"><span>🏠</span>검사</a>
+    <a href="index.html" class="on"><span>🏠</span>검사</a>
     <a href="square.html"><span>🗣️</span>광장</a>
-    <a href="./#types" id="tabTypes"><span>🧩</span>16유형</a>
+    <a href="index.html#types" id="tabTypes"><span>🧩</span>16유형</a>
     <button id="tabShare"><span>📤</span>공유</button>
   </nav>
 
   <div class="toast" id="toast"></div>
 
+  <script src="vendor/toss.js"></script>
   <script src="data.js"></script>
   <script src="firebase-config.js"></script>
-  <script src="inapp.js"></script>
   <script src="share.js"></script>
   <script src="app.js"></script>
   <script type="module" src="gate.js"></script>

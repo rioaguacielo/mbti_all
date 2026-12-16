@@ -406,19 +406,22 @@
 
     ctx.fillStyle = "rgba(255,255,255,.9)";
     ctx.font = `700 32px ${F}`;
-    ctx.fillText("omnicanvas.kr/mbti_all", 540, 1290);
+    ctx.fillText("토스에서 \u2018모두의 MBTI\u2019", 540, 1290);
     return c;
   }
 
   async function saveImage() {
     if (!current || !current.pct) return;
     const c = await makeImage();
-    c.toBlob(async (blob) => {
-      const name = `my-type-${current.type}.png`;
-      const file = new File([blob], name, { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {
-        try { await navigator.share({ files: [file], title: "나의 성격 유형" }); return; } catch (e) { if (e.name === "AbortError") return; }
-      }
+    const name = `my-type-${current.type}.png`;
+    if (window.TOSS && window.TOSS.inToss) {
+      try {
+        await window.TOSS.saveImage(c.toDataURL("image/png").split(",")[1], name);
+        toast("결과 이미지를 저장했어요");
+      } catch (e) { toast("이미지를 저장하지 못했어요"); }
+      return;
+    }
+    c.toBlob((blob) => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = name;
@@ -431,15 +434,10 @@
   function shareLink() {
     if (!current || !window.MBTI_SHARE) return;
     const d = TYPES[current.type];
-    const p = current.pct ? "?p=" + ["EI", "SN", "TF", "JP"].map((k) => current.pct[k]).join("-") : "";
+    const p = current.pct ? "&p=" + ["EI", "SN", "TF", "JP"].map((k) => current.pct[k]).join("-") : "";
     window.MBTI_SHARE.open({
-      title: `나는 ${current.type} ${d.nick}!`,
-      desc: `${d.line} · 너는 어떤 유형이야?`,
-      text: `나는 ${current.type} ${d.nick}! 너는 어떤 유형이야? 👉`,
-      url: window.MBTI_SHARE.BASE + "t/" + current.type + ".html" + p,
-      image: window.MBTI_SHARE.BASE + "img/share/" + current.type + ".png",
-      btn: "결과 보기",
-      hint: "내 결과를 친구에게 보내고, 친구 유형도 물어보세요.",
+      text: `나는 ${current.type} ${d.nick}! 너는 어떤 유형이야?`,
+      path: "?r=" + current.type + p,
     });
   }
 
@@ -453,13 +451,12 @@
 
   function applyGate() {
     if (!current) return;
+    // 토스 버전: 결과는 로그인 없이 모두 보여 줘요. 로그인돼 있으면 결과만 조용히 저장해요.
+    $("details").classList.remove("locked");
+    $("details").removeAttribute("aria-hidden");
+    $("saveImgBtn").hidden = !current.pct;
     const u = gateUser();
-    const locked = !u;
-    $("gate").hidden = !locked;
-    $("details").classList.toggle("locked", locked);
-    $("details").setAttribute("aria-hidden", locked);
-    $("saveImgBtn").hidden = locked || !current.pct;
-    if (!locked && current.pct && window.MBTI_GATE && window.MBTI_GATE.saveResult) {
+    if (u && !u.demo && current.pct && window.MBTI_GATE && window.MBTI_GATE.saveResult) {
       window.MBTI_GATE.saveResult(current.type, current.pct);
     }
   }
@@ -511,27 +508,12 @@
     loadPreview(current.type);
   });
 
-  document.querySelectorAll("[data-login]").forEach((b) => {
-    const kind = b.dataset.login;
-    if (kind !== "google" && !window.SOCIAL_AUTH_URL) b.hidden = true;
-    b.addEventListener("click", () => {
-      const g = window.MBTI_GATE;
-      if (!g) return;
-      if (kind === "google") g.loginGoogle(); else g.loginSocial(kind);
-    });
-  });
-
   // 오늘의 수다 주제 답글
   try { const d = sessionStorage.getItem("tq_draft"); if (d) $("tqIn").value = d; } catch (e) {}
   $("tqIn").addEventListener("input", () => { try { sessionStorage.setItem("tq_draft", $("tqIn").value); } catch (e) {} });
   $("tqSend").addEventListener("click", () => {
     const text = $("tqIn").value.trim();
     if (!text) { $("tqIn").focus(); return; }
-    if (!gateUser()) {
-      toast("무료 로그인 후 광장에 올릴 수 있어요");
-      $("gate").scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
     const topic = todayTopic();
     sessionStorage.setItem("sq_draft", `[오늘의 주제] ${topic}\n${text}`);
     sessionStorage.removeItem("tq_draft");
@@ -550,19 +532,21 @@
   $("saveImgBtn").addEventListener("click", saveImage);
   $("shareBtn").addEventListener("click", shareLink);
   $("inviteBtn").addEventListener("click", () => window.MBTI_SHARE && window.MBTI_SHARE.open({
-    title: "나는 어떤 사람일까? MBTI 성격 유형 검사",
-    desc: "48문항 · 무료 · 7분. 결과 보고 같은 유형끼리 수다까지!",
-    text: "MBTI 검사 같이 해 보자! 너는 어떤 유형일까? 👉",
-    btn: "검사하러 가기",
+    text: "모두의 MBTI에서 성격 유형 검사 같이 해 보자! 너는 어떤 유형일까?",
+    path: "",
   }));
-  $("allTypesBtn").addEventListener("click", () => show("types"));
+  $("allTypesBtn").addEventListener("click", () => openTypes());
 
   // 앱 화면 요소: 시작 화면 캐릭터, 하단 탭
   $("introChars").innerHTML = [["INTJ", "NT"], ["ENFP", "NF"], ["ISFJ", "SJ"], ["ESTP", "SP"]]
     .map(([t, g]) => `<div class="ichar" style="--c:${GROUPS[g].color}">${charSVG(t, GROUPS[g].color)}</div>`).join("");
-  $("tabTypes").addEventListener("click", (e) => { e.preventDefault(); show("types"); window.scrollTo(0, 0); });
+  function openTypes() {
+    if (!(history.state && history.state.types)) history.pushState({ types: 1 }, "", location.pathname + location.search);
+    show("types"); window.scrollTo(0, 0);
+  }
+  $("tabTypes").addEventListener("click", (e) => { e.preventDefault(); openTypes(); });
   $("tabShare").addEventListener("click", () => current && $("result").classList.contains("active") ? shareLink() : $("inviteBtn").click());
-  if (location.hash === "#types") show("types");
+  if (location.hash === "#types") { history.replaceState(null, "", location.pathname); openTypes(); }
 
   // 검사 중 나가기: 답은 저장돼 '이어서 하기'로 돌아올 수 있음
   function toIntro() {
@@ -578,8 +562,11 @@
   }
   $("quitBtn").addEventListener("click", quit);
   $("quitBtn2").addEventListener("click", quit);
-  window.addEventListener("popstate", () => { if ($("quiz").classList.contains("active")) toIntro(); });
-  $("allTypesBtn2").addEventListener("click", () => show("types"));
+  window.addEventListener("popstate", () => {
+    if ($("quiz").classList.contains("active")) toIntro();
+    else if ($("types").classList.contains("active")) show(current ? "result" : "intro");
+  });
+  $("allTypesBtn2").addEventListener("click", () => openTypes());
   $("typesBack").addEventListener("click", () => {
     history.replaceState(null, "", location.pathname);
     show("intro");
@@ -617,31 +604,3 @@
   }
 })();
 
-/* 앱 설치(PWA) */
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
-}
-(() => {
-  const btn = document.getElementById("installBtn");
-  if (!btn) return;
-  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-  if (standalone) return;
-  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  let deferred = null;
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferred = e;
-    btn.hidden = false;
-  });
-  if (ios) btn.hidden = false;
-  btn.addEventListener("click", async () => {
-    if (deferred) {
-      deferred.prompt();
-      await deferred.userChoice;
-      deferred = null;
-      btn.hidden = true;
-    } else if (ios) {
-      alert("Safari 아래쪽 공유 버튼(□↑)을 누르고 '홈 화면에 추가'를 고르세요.");
-    }
-  });
-})();

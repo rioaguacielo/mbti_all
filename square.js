@@ -1,7 +1,6 @@
 // MBTI 광장: Firebase가 설정돼 있으면 실제 서버, 아니면 이 기기에만 저장되는 미리보기 모드
 const $ = (id) => document.getElementById(id);
 const TYPE_LIST = Object.keys(TYPES);
-const FB_VER = "10.12.2";
 const REPORT_HIDE = 3;
 const POST_MAX = 500;
 const COMMENT_MAX = 300;
@@ -120,12 +119,7 @@ function makeDemo() {
 
 /* ---------- Firebase 저장소 ---------- */
 async function makeFirebase(cfg) {
-  const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
-  const [{ initializeApp }, A, F] = await Promise.all([
-    import(base + "firebase-app.js"),
-    import(base + "firebase-auth.js"),
-    import(base + "firebase-firestore.js")
-  ]);
+  const { initializeApp, A, F } = await import("./vendor/firebase.js");
   const app = initializeApp(cfg);
   const auth = A.getAuth(app);
   const db = F.getFirestore(app);
@@ -137,8 +131,20 @@ async function makeFirebase(cfg) {
   return {
     demo: false,
     onAuth(cb) { A.onAuthStateChanged(auth, cb); },
-    async login() { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); },
-    async loginCustom(token) { await A.signInWithCustomToken(auth, token); },
+    async login() {
+      // 토스 로그인 → 인가 코드를 로그인 서버로 보내 Firebase 토큰으로 바꿔요
+      const T = window.TOSS;
+      if (!T || !T.inToss) throw new Error("not_in_toss");
+      const { authorizationCode, referrer } = await T.login();
+      const r = await fetch(window.SOCIAL_AUTH_URL.replace(/\/$/, "") + "/toss/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ authorizationCode, referrer })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.token) throw new Error(j.error || "login_failed");
+      await A.signInWithCustomToken(auth, j.token);
+    },
     async logout() { likedCache.clear(); await A.signOut(auth); },
     async getProfile() {
       const s = await getDoc(doc(db, "users", me()));
@@ -609,51 +615,16 @@ async function blockUser(p) {
 }
 
 function login() {
-  const social = window.SOCIAL_AUTH_URL;
-  if (state.api.demo || !social) return loginGoogle();
+  if (state.api.demo) return doLogin();
   $("loginDlg").showModal();
 }
 
-function loginSocial(provider) {
-  const arr = new Uint8Array(18);
-  crypto.getRandomValues(arr);
-  const st = btoa(String.fromCharCode(...arr)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  sessionStorage.setItem("sq_state", st);
-  location.href = window.SOCIAL_AUTH_URL.replace(/\/$/, "") + "/" + provider + "/start?state=" + st;
-}
-
-async function handleSocialReturn() {
-  if (!location.hash || state.api.demo) return;
-  const h = new URLSearchParams(location.hash.slice(1));
-  if (!h.has("ct") && !h.has("error")) return;
-  const expected = sessionStorage.getItem("sq_state");
-  sessionStorage.removeItem("sq_state");
-  history.replaceState(null, "", location.pathname + location.search);
-  if (h.get("error")) {
-    const r = sessionStorage.getItem("sq_return");
-    sessionStorage.removeItem("sq_return");
-    if (r && r.startsWith(location.origin)) return location.replace(r);
-    if (h.get("error") !== "cancelled") toast("로그인하지 못했어요. 다시 해 주세요");
-    return;
-  }
-  const ret = sessionStorage.getItem("sq_return");
-  sessionStorage.removeItem("sq_return");
-  const goBack = () => {
-    if (ret && ret.startsWith(location.origin + location.pathname.replace(/[^/]*$/, ""))) location.replace(ret);
-  };
-  if (!expected || h.get("state") !== expected) { toast("로그인 확인에 실패했어요. 다시 해 주세요"); return goBack(); }
-  try { await state.api.loginCustom(h.get("ct")); } catch (e) {
+async function doLogin() {
+  try { await state.api.login(); }
+  catch (e) {
     console.error(e);
+    if (e && e.message === "not_in_toss") return toast("토스 앱에서 로그인할 수 있어요");
     toast("로그인하지 못했어요. 다시 해 주세요");
-  }
-  goBack();
-}
-
-async function loginGoogle() {
-  try { await state.api.login(); } catch (e) {
-    console.error(e);
-    if (e && e.code === "auth/popup-closed-by-user") return;
-    toast("로그인하지 못했어요. 팝업 차단을 확인해 주세요");
   }
 }
 
@@ -687,11 +658,8 @@ async function init() {
   $("profileCancel").addEventListener("click", () => $("profileDlg").close());
   $("reportForm").addEventListener("submit", sendReport);
   $("reportCancel").addEventListener("click", () => $("reportDlg").close());
-  $("loginGoogle").addEventListener("click", () => { $("loginDlg").close(); loginGoogle(); });
-  $("loginKakao").addEventListener("click", () => loginSocial("kakao"));
-  $("loginNaver").addEventListener("click", () => loginSocial("naver"));
+  $("loginToss").addEventListener("click", () => { $("loginDlg").close(); doLogin(); });
   $("loginCancel").addEventListener("click", () => $("loginDlg").close());
-  handleSocialReturn();
 
   state.api.onAuth(async (u) => {
     state.user = u;
