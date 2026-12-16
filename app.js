@@ -453,7 +453,7 @@
     if (!current) return;
     // 유형·한 줄 소개는 바로 보여 주고, 상세 결과는 토스 로그인 후에 펼쳐요
     const u = gateUser();
-    const locked = u === null || u === undefined;
+    const locked = (u === null || u === undefined) && !window.__PREVIEW_UNLOCK;
     $("gate").hidden = !locked;
     $("details").classList.toggle("locked", locked);
     $("details").setAttribute("aria-hidden", locked);

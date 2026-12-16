@@ -16,8 +16,8 @@
   --hand: "Gaegu", "Nanum Pen Script", -apple-system, sans-serif;
   --pencil: "Nanum Pen Script", "Gaegu", -apple-system, sans-serif;
   --body: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --wobble: 255px 14px 225px 16px / 16px 225px 14px 255px;
-  --wobble2: 14px 225px 16px 255px / 255px 16px 225px 14px;
+  --wobble: 6px 11px 7px 12px / 11px 6px 12px 7px;
+  --wobble2: 10px 5px 12px 6px / 5px 12px 6px 10px;
   --accent: var(--pen);
   --left: #D9534F;
   --right: #3558C9;
@@ -344,3 +344,34 @@ body[data-screen="quiz"], body[data-screen="loading"] { padding-bottom: 0; }
 .login-why li { position: relative; padding-left: 24px; color: var(--ink2); font-size: 15.5px; line-height: 1.5; }
 .login-why li::before { content: "✓"; position: absolute; left: 0; top: -2px; color: var(--red); font-family: var(--hand); font-weight: 700; font-size: 19px; }
 .login-note { color: var(--ink3); }
+
+/* 박스마다 기울기를 조금씩 다르게 */
+.intro-hero { transform: rotate(-1.1deg); }
+.qk:nth-child(1) { transform: rotate(.9deg); }
+.qk:nth-child(2) { transform: rotate(-.7deg); }
+.qk:nth-child(3) { transform: rotate(1.3deg); }
+.how { transform: rotate(-.5deg); }
+.q-card { transform: rotate(.8deg); }
+.hero-card { transform: rotate(-1.2deg); }
+.gate { transform: rotate(.9deg); }
+#details > .card:nth-child(1) { transform: rotate(.7deg); }
+#details > .card:nth-child(2) { transform: rotate(-.9deg); }
+#details > .grid2 .card:nth-child(1) { transform: rotate(1.1deg); }
+#details > .grid2 .card:nth-child(2) { transform: rotate(-.6deg); }
+#details > .card:nth-child(4) { transform: rotate(-1.2deg); }
+#details > .card:nth-child(5) { transform: rotate(.5deg); }
+#details > .card:nth-child(6) { transform: rotate(-.8deg); }
+#sqPreview { transform: rotate(1deg); }
+.topic-ans { transform: rotate(-.9deg); }
+.sq-cta { transform: rotate(1.2deg); }
+.sq-cta:hover { transform: rotate(1.2deg); }
+.deep-cta { transform: rotate(.6deg); }
+.tcard:nth-child(4n+1) { transform: rotate(1deg); }
+.tcard:nth-child(4n+2) { transform: rotate(-.8deg); }
+.tcard:nth-child(4n+3) { transform: rotate(.5deg); }
+.tcard:nth-child(4n) { transform: rotate(-1.2deg); }
+.topic { transform: rotate(-1deg); }
+.compose { transform: rotate(.6deg); }
+.feed .post:nth-child(3n+1) { transform: rotate(.8deg); }
+.feed .post:nth-child(3n+2) { transform: rotate(-.6deg); }
+.feed .post:nth-child(3n) { transform: rotate(.3deg); }
