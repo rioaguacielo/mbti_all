@@ -9,6 +9,10 @@
 //   NAVER_CLIENT_ID         네이버 앱의 Client ID
 //   NAVER_CLIENT_SECRET     네이버 앱의 Client Secret
 //   RETURN_URL              https://omnicanvas.kr/mbti_all/square.html
+//   FIREBASE_PROJECT_ID     mbti-all  (토스 연결 끊기 때 데이터 삭제용)
+//   TOSS_UNLINK_BASIC       토스 콘솔 '연결 끊기 콜백'에 넣은 Basic 인증 값 (아이디:비밀번호)
+//
+// 바인딩(설정 › 바인딩 › mTLS 인증서): 변수 이름 TOSS_MTLS 로 앱인토스 콘솔에서 받은 mTLS 인증서를 연결
 
 const AUD = "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit";
 
@@ -22,13 +26,119 @@ export default {
         case "/naver/start": return start("naver", url, env, self);
         case "/kakao/callback": return callback("kakao", url, env, self);
         case "/naver/callback": return callback("naver", url, env, self);
+        case "/toss/login": return tossLogin(req, env);
+        case "/toss/unlink": return tossUnlink(req, url, env);
         default: return new Response("MBTI 광장 로그인 서버", { status: 200 });
       }
     } catch (e) {
+      if (url.pathname.startsWith("/toss/")) return json({ error: "server_error" }, 500);
       return back(env, { error: "login_failed" });
     }
   }
 };
+
+/* ---------- 토스 로그인 (앱인토스 미니앱) ---------- */
+const TOSS_API = "https://apps-in-toss-api.toss.im/api-partner/v1/apps-in-toss/user/oauth2";
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+
+function json(o, status = 200) {
+  return new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...CORS } });
+}
+
+function tossFetch(env, path, init) {
+  // 앱인토스 서버는 mTLS 인증서로만 호출할 수 있어요
+  if (!env.TOSS_MTLS) throw new Error("no_mtls_binding");
+  return env.TOSS_MTLS.fetch(TOSS_API + path, init);
+}
+
+async function tossLogin(req, env) {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  const { authorizationCode, referrer } = await req.json().catch(() => ({}));
+  if (typeof authorizationCode !== "string" || !authorizationCode) return json({ error: "bad_request" }, 400);
+
+  const t = await (await tossFetch(env, "/generate-token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ authorizationCode, referrer: referrer || "DEFAULT" })
+  })).json().catch(() => ({}));
+  const accessToken = t && t.success && t.success.accessToken;
+  if (!accessToken) return json({ error: "token" }, 401);
+
+  const me = await (await tossFetch(env, "/login-me", {
+    headers: { Authorization: "Bearer " + accessToken }
+  })).json().catch(() => ({}));
+  const userKey = me && me.success && me.success.userKey;
+  if (userKey == null) return json({ error: "profile" }, 401);
+
+  // 개인정보(이름·전화번호 등)는 쓰지 않고 userKey만으로 광장 계정을 만들어요
+  const token = await customToken(env, "toss_" + userKey);
+  return json({ token });
+}
+
+async function tossUnlink(req, url, env) {
+  // 사용자가 토스에서 연결을 끊으면 광장에 남은 그 사람 데이터를 지워요
+  const want = "Basic " + btoa(env.TOSS_UNLINK_BASIC || "");
+  if (!env.TOSS_UNLINK_BASIC || req.headers.get("Authorization") !== want) return json({ error: "unauthorized" }, 401);
+  let userKey;
+  if (req.method === "POST") userKey = ((await req.json().catch(() => ({}))) || {}).userKey;
+  else userKey = url.searchParams.get("userKey");
+  if (userKey == null || !/^\d+$/.test(String(userKey))) return json({ error: "bad_request" }, 400);
+  await deleteUserData(env, "toss_" + userKey);
+  return json({ ok: true });
+}
+
+/* Firestore 데이터 지우기 (서비스 계정으로 REST 호출) */
+async function googleToken(env) {
+  const now = Math.floor(Date.now() / 1000);
+  const enc = (o) => b64url(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
+    iss: env.FIREBASE_CLIENT_EMAIL, scope: "https://www.googleapis.com/auth/datastore",
+    aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600
+  })}`;
+  const key = await importKey(env.FIREBASE_PRIVATE_KEY);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
+  const r = await (await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${b64url(new Uint8Array(sig))}` })
+  })).json();
+  return r.access_token;
+}
+
+async function deleteUserData(env, uid) {
+  const tok = await googleToken(env);
+  const root = `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+  const H = { Authorization: "Bearer " + tok, "Content-Type": "application/json" };
+  const del = (name) => fetch("https://firestore.googleapis.com/v1/" + name, { method: "DELETE", headers: H });
+  const list = async (path) => {
+    const r = await (await fetch(`${root}/${path}?pageSize=300`, { headers: H })).json();
+    return (r.documents || []).map((d) => d.name);
+  };
+  const query = async (parent, collectionId, allDescendants) => {
+    const r = await (await fetch(`${parent}:runQuery`, {
+      method: "POST", headers: H,
+      body: JSON.stringify({ structuredQuery: {
+        from: [{ collectionId, allDescendants: !!allDescendants }],
+        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: uid } } },
+        limit: 500
+      } })
+    })).json();
+    return (Array.isArray(r) ? r : []).filter((x) => x.document).map((x) => x.document.name);
+  };
+
+  // 내 프로필·결과·차단 목록
+  for (const sub of ["results", "blocks"]) for (const n of await list(`users/${uid}/${sub}`)) await del(n);
+  await del(`projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${uid}`);
+  // 내가 쓴 글(글에 달린 댓글·공감·신고까지)
+  for (const n of await query(root, "posts")) {
+    const rel = n.split("/documents/")[1];
+    for (const sub of ["comments", "likes", "reports"]) for (const c of await list(`${rel}/${sub}`)) await del(c);
+    await del(n);
+  }
+  // 다른 글에 단 내 댓글·공감·신고
+  for (const g of ["comments", "likes", "reports"]) for (const n of await query(root, g, true)) await del(n);
+}
 
 function cleanState(s) {
   return /^[A-Za-z0-9_-]{16,64}$/.test(s || "") ? s : null;

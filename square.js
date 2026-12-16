@@ -188,7 +188,7 @@ async function makeFirebase(cfg) {
     async setLike(pid, on) {
       const b = writeBatch(db);
       const likeRef = doc(db, "posts", pid, "likes", me());
-      if (on) b.set(likeRef, { at: serverTimestamp() }); else b.delete(likeRef);
+      if (on) b.set(likeRef, { uid: me(), at: serverTimestamp() }); else b.delete(likeRef);
       b.update(doc(db, "posts", pid), { likeCount: increment(on ? 1 : -1) });
       await b.commit();
       likedCache.set(pid, on);
@@ -213,7 +213,7 @@ async function makeFirebase(cfg) {
     },
     async report(pid, reason) {
       const b = writeBatch(db);
-      b.set(doc(db, "posts", pid, "reports", me()), { reason, createdAt: serverTimestamp() });
+      b.set(doc(db, "posts", pid, "reports", me()), { uid: me(), reason, createdAt: serverTimestamp() });
       b.update(doc(db, "posts", pid), { reportCount: increment(1) });
       await b.commit();
     }

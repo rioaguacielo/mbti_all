@@ -111,7 +111,7 @@ service cloud.firestore {
       match /reports/{uid} {
         allow read: if isAdmin();
         allow create: if signedIn() && me() == uid
-          && request.resource.data.keys().hasOnly(['reason', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'reason', 'createdAt'])
           && validText(request.resource.data.reason, 100)
           && request.resource.data.createdAt == request.time
           && getAfter(/databases/$(db)/documents/posts/$(pid)).data.reportCount
