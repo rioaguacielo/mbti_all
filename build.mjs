@@ -10,10 +10,9 @@ const files = ["index.html", "square.html", "privacy.html", "style.css", "toss.c
 for (const f of files) cpSync(f, "dist/" + f);
 cpSync("icons", "dist/icons", { recursive: true });
 
-// 글꼴(Pretendard)은 묶어서 넣어요
-const fsrc = "node_modules/pretendard/dist/web/variable/";
-cpSync(fsrc + "woff2-dynamic-subset", "dist/fonts/woff2-dynamic-subset", { recursive: true });
-writeFileSync("dist/fonts/pretendard.css", readFileSync(fsrc + "pretendardvariable-dynamic-subset.css", "utf8"));
+// 손글씨 글꼴: 앱에서 쓰는 글자만 남겨 넣어요
+import { execSync } from "node:child_process";
+execSync("python3 tools/fonts.py .", { stdio: "inherit" });
 
 await build({ entryPoints: ["src/toss.js"], bundle: true, minify: true, format: "iife", target: "es2018", outfile: "dist/vendor/toss.js" });
 await build({ entryPoints: ["src/firebase.js"], bundle: true, minify: true, format: "esm", target: "es2018", outfile: "dist/vendor/firebase.js" });

@@ -451,15 +451,29 @@
 
   function applyGate() {
     if (!current) return;
-    // 토스 버전: 결과는 로그인 없이 모두 보여 줘요. 로그인돼 있으면 결과만 조용히 저장해요.
-    $("details").classList.remove("locked");
-    $("details").removeAttribute("aria-hidden");
-    $("saveImgBtn").hidden = !current.pct;
+    // 유형·한 줄 소개는 바로 보여 주고, 상세 결과는 토스 로그인 후에 펼쳐요
     const u = gateUser();
-    if (u && !u.demo && current.pct && window.MBTI_GATE && window.MBTI_GATE.saveResult) {
+    const locked = u === null || u === undefined;
+    $("gate").hidden = !locked;
+    $("details").classList.toggle("locked", locked);
+    $("details").setAttribute("aria-hidden", locked);
+    $("saveImgBtn").hidden = locked || !current.pct;
+    if (!locked && !u.demo && current.pct && window.MBTI_GATE && window.MBTI_GATE.saveResult) {
       window.MBTI_GATE.saveResult(current.type, current.pct);
     }
   }
+
+  $("gateLogin").addEventListener("click", async () => {
+    const g = window.MBTI_GATE;
+    const b = $("gateLogin");
+    if (!g || !g.loginToss || b.disabled) return;
+    b.disabled = true;
+    try { await g.loginToss(); }
+    catch (e) {
+      console.error(e);
+      toast(e && e.message === "not_in_toss" ? "토스 앱에서 로그인할 수 있어요" : "로그인하지 못했어요. 잠시 뒤 다시 해 주세요");
+    } finally { b.disabled = false; }
+  });
 
   let pvFor = null;
   async function loadPreview(type) {

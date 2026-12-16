@@ -3,6 +3,7 @@ const cfg = window.FIREBASE_CONFIG;
 
 const gate = {
   user: undefined, // undefined=확인 중, null=로그아웃
+  async loginToss() { throw new Error("not_ready"); },
   async saveResult() {},
   async latestPosts() { return []; }
 };
@@ -17,6 +18,20 @@ async function init() {
     const app = initializeApp(cfg);
     const auth = A.getAuth(app);
     const db = F.getFirestore(app);
+
+    gate.loginToss = async () => {
+      const T = window.TOSS;
+      if (!T || !T.inToss) throw new Error("not_in_toss");
+      const { authorizationCode, referrer } = await T.login();
+      const r = await fetch(window.SOCIAL_AUTH_URL.replace(/\/$/, "") + "/toss/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ authorizationCode, referrer })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.token) throw new Error(j.error || "login_failed");
+      await A.signInWithCustomToken(auth, j.token);
+    };
 
     gate.saveResult = async (type, pct) => {
       const u = auth.currentUser;

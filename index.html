@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#FFFFFF">
   <link rel="icon" href="icons/favicon-32-v2.png" sizes="32x32">
   <link rel="icon" href="icons/icon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="fonts/pretendard.css">
+  <link rel="stylesheet" href="fonts/hand.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="toss.css">
 </head>
@@ -24,7 +24,7 @@
           <div class="mini" style="--c:#0D9488">🧸</div>
           <div class="mini" style="--c:#D97706">⚡</div>
         </div>
-        <p class="eyebrow">MBTI · 16 TYPES</p>
+        <p class="eyebrow">오늘의 나, 알아보기 ✎</p>
         <h1>나는 어떤 사람일까?<br><span class="hl">성격 유형 검사</span></h1>
         <p class="lead">솔직하게, 너무 오래 고민하지 말고<br>지금의 나에 가까운 쪽을 골라 주세요.</p>
         <ul class="facts">
@@ -37,9 +37,9 @@
       </div>
 
       <div class="quick">
-        <button class="qk" id="allTypesBtn"><span class="qk-i">🧩</span><b>16가지 유형 구경하기</b><small>전체 보기</small></button>
+        <button class="qk" id="allTypesBtn"><span class="qk-i">🧩</span><b>16가지 유형 구경</b><small>전체 보기</small></button>
         <a class="qk" href="square.html"><span class="qk-i">🗣️</span><b>유형별 광장</b><small>같은 유형끼리 수다</small></a>
-        <button class="qk" id="inviteBtn"><span class="qk-i">💌</span><b>친구에게 검사 보내기</b><small>같이 하기</small></button>
+        <button class="qk" id="inviteBtn"><span class="qk-i">💌</span><b>친구한테 검사 보내기</b><small>같이 하기</small></button>
       </div>
 
       <details class="how">
@@ -86,6 +86,19 @@
         <p class="hero-type" id="rType"></p>
         <h2 class="hero-nick" id="rNick"></h2>
         <p class="hero-line" id="rLine"></p>
+      </div>
+
+      <div class="card gate" id="gate" hidden>
+        <p class="gate-badge">여기까지는 맛보기!</p>
+        <h3 class="gate-t">토스로 로그인하고<br><span class="mk">내 결과 전부 펼쳐보기</span></h3>
+        <ul class="gate-list">
+          <li>4가지 성향 퍼센트 그래프</li>
+          <li>연애할 때·일할 때·지칠 때 내 모습</li>
+          <li>찰떡궁합 유형과 어울리는 직업</li>
+          <li>결과 이미지 저장, 다음에 다시 보기</li>
+        </ul>
+        <button class="btn" id="gateLogin">토스로 로그인하기</button>
+        <p class="gate-note">이름·전화번호는 받지 않아요. 광장에서는 내가 정한 닉네임만 보여요.</p>
       </div>
 
       <div id="details">
