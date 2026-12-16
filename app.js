@@ -431,7 +431,7 @@
   function shareLink() {
     if (!current || !window.MBTI_SHARE) return;
     const d = TYPES[current.type];
-    const p = current.pct ? "?p=" + ["EI", "SN", "TF", "JP"].map((k) => current.pct[k]).join("-") : "";
+    const p = "?s=2" + (current.pct ? "&p=" + ["EI", "SN", "TF", "JP"].map((k) => current.pct[k]).join("-") : "");
     window.MBTI_SHARE.open({
       title: `나는 ${current.type} ${d.nick}!`,
       desc: `${d.line} · 너는 어떤 유형이야?`,
@@ -553,6 +553,7 @@
     title: "나는 어떤 사람일까? MBTI 성격 유형 검사",
     desc: "48문항 · 7분 · 무료. 결과 보고 같은 유형끼리 수다까지",
     text: "MBTI 검사 같이 해 보자! 너는 어떤 유형일까?",
+    url: window.MBTI_SHARE.BASE + "?s=2",
     image: window.MBTI_SHARE.BASE + "img/card/default.jpg",
     btn: "검사하러 가기",
   }));
