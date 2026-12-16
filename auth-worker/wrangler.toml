@@ -1,0 +1,11 @@
+name = "mbti-auth"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+keep_vars = true
+
+[vars]
+FIREBASE_PROJECT_ID = "mbti-all"
+
+[[mtls_certificates]]
+binding = "TOSS_MTLS"
+certificate_id = "0b6efe8b-3f2f-4683-af72-1b5486225f4d"

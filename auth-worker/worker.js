@@ -1,4 +1,4 @@
-// MBTI 광장 카카오·네이버 로그인 중계 서버 (Cloudflare Workers)
+// MBTI 광장 · 모두의 생일 카카오·네이버 로그인 중계 서버 (Cloudflare Workers)
 // 하는 일: 카카오/네이버 로그인 → 회원 번호 확인 → Firebase 로그인용 1시간짜리 토큰을 만들어 광장으로 돌려보냄
 //
 // Cloudflare 대시보드 › Workers › 설정 › 변수 및 비밀(Secrets)에 넣을 값:
@@ -9,10 +9,11 @@
 //   NAVER_CLIENT_ID         네이버 앱의 Client ID
 //   NAVER_CLIENT_SECRET     네이버 앱의 Client Secret
 //   RETURN_URL              https://omnicanvas.kr/mbti_all/square.html
-//   FIREBASE_PROJECT_ID     mbti-all  (토스 연결 끊기 때 데이터 삭제용)
+//   RETURN_URL_MODU         https://omnicanvas.kr/modu-birthday/   (모두의 생일, state가 modu_ 로 시작할 때)
+//   FIREBASE_PROJECT_ID     mbti-all  (토스 연결 끊기 때 데이터 삭제용, wrangler.toml vars)
 //   TOSS_UNLINK_BASIC       토스 콘솔 '연결 끊기 콜백'에 넣은 Basic 인증 값 (아이디:비밀번호)
 //
-// 바인딩(설정 › 바인딩 › mTLS 인증서): 변수 이름 TOSS_MTLS 로 앱인토스 콘솔에서 받은 mTLS 인증서를 연결
+// 바인딩: TOSS_MTLS = 앱인토스 콘솔에서 받은 mTLS 인증서 (wrangler.toml)
 
 const AUD = "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit";
 
@@ -209,7 +210,8 @@ async function callback(provider, url, env, self) {
 }
 
 function back(env, params) {
-  const u = new URL(env.RETURN_URL);
+  const modu = (params.state || "").startsWith("modu_") && env.RETURN_URL_MODU;
+  const u = new URL(modu ? env.RETURN_URL_MODU : env.RETURN_URL);
   u.hash = new URLSearchParams(params).toString();
   return Response.redirect(u.toString(), 302);
 }
