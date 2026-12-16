@@ -437,7 +437,7 @@
       desc: `${d.line} · 너는 어떤 유형이야?`,
       text: `나는 ${current.type} ${d.nick}! 너는 어떤 유형이야? 👉`,
       url: window.MBTI_SHARE.BASE + "t/" + current.type + ".html" + p,
-      image: window.MBTI_SHARE.BASE + "img/share/" + current.type + ".png",
+      image: window.MBTI_SHARE.BASE + "img/card/" + current.type + ".jpg",
       btn: "결과 보기",
       hint: "내 결과를 친구에게 보내고, 친구 유형도 물어보세요.",
     });
@@ -551,8 +551,8 @@
   $("shareBtn").addEventListener("click", shareLink);
   $("inviteBtn").addEventListener("click", () => window.MBTI_SHARE && window.MBTI_SHARE.open({
     title: "나는 어떤 사람일까? MBTI 성격 유형 검사",
-    desc: "48문항 · 무료 · 7분. 결과 보고 같은 유형끼리 수다까지!",
-    text: "MBTI 검사 같이 해 보자! 너는 어떤 유형일까? 👉",
+    desc: "48문항 · 7분 · 무료. 결과 보고 같은 유형끼리 수다까지",
+    text: "MBTI 검사 같이 해 보자! 너는 어떤 유형일까?",
     btn: "검사하러 가기",
   }));
   $("allTypesBtn").addEventListener("click", () => show("types"));

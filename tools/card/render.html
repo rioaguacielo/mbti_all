@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts/hand.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#2B2926;--ink2:#57524B;--paper:#FBF7EE;--sheet:#FFFEFA;--marker:#FFE58A;--red:#D9534F;
+--hand:"Gaegu","Nanum Pen Script",sans-serif;--pencil:"Nanum Pen Script","Gaegu",sans-serif;
+--body:"Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",sans-serif;
+--w1:10px 5px 12px 6px / 5px 12px 6px 10px;}
+body{width:1200px;height:630px;overflow:hidden;background:var(--paper);
+ background-image:repeating-linear-gradient(transparent 0 47px, rgba(120,150,190,.18) 47px 49px);font-family:var(--body);color:var(--ink);position:relative}
+.margin{position:absolute;left:92px;top:0;bottom:0;width:3px;background:rgba(217,83,79,.28)}
+.hand{font-family:var(--hand);letter-spacing:-.07em;word-spacing:-.12em}
+.pen{font-family:var(--pencil);letter-spacing:-.03em}
+.card{position:absolute;background:var(--sheet);border:4px solid var(--ink);border-radius:var(--w1);box-shadow:8px 10px 0 rgba(43,41,38,.12)}
+.tape{position:absolute;height:44px;border-radius:3px}
+.mk{background:linear-gradient(transparent 52%,var(--marker) 52%,var(--marker) 90%,transparent 90%);padding:0 6px}
+.sticker{position:absolute;background:var(--ink);color:#FFFDF6;border-radius:var(--w1);padding:14px 30px 16px;box-shadow:5px 6px 0 rgba(43,41,38,.15)}
+.doodle{position:absolute}
+</style></head><body><div class="margin"></div><div id="root"></div>
+<script src="data.js"></script>
+<script>
+const groupOf=t=>t[1]==="N"?(t[2]==="T"?"NT":"NF"):(t[3]==="J"?"SJ":"SP");
+  function charSVG(type, color) {
+    const E = type[0] === "E", N = type[1] === "N", F = type[2] === "F", J = type[3] === "J";
+    const eyes = E
+      ? `<circle cx="57" cy="76" r="9" fill="#1C1A27"/><circle cx="93" cy="76" r="9" fill="#1C1A27"/>
+         <circle cx="60" cy="72" r="3" fill="#fff"/><circle cx="96" cy="72" r="3" fill="#fff"/>`
+      : `<path d="M48 78 q9 -9 18 0" stroke="#1C1A27" stroke-width="5" fill="none" stroke-linecap="round"/>
+         <path d="M84 78 q9 -9 18 0" stroke="#1C1A27" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    const mouth = F
+      ? `<path d="M62 98 q13 14 26 0" fill="#1C1A27"/><path d="M68 103 q7 5 14 0" fill="#FB7185"/>`
+      : `<path d="M64 101 q12 5 24 -3" stroke="#1C1A27" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+    const top = N
+      ? `<path d="M75 18 C75 8 80 2 86 -2" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+         <path d="M86 -2 l3 6 6 1 -4.5 4 1 6 -5.5 -3 -5.5 3 1 -6 -4.5 -4 6 -1z" fill="#FDE047"/>`
+      : `<path d="M54 20 q21 -14 42 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    const deco = J
+      ? `<rect x="104" y="112" width="22" height="16" rx="3" fill="#fff" opacity=".9"/><path d="M108 118 h14 M108 123 h9" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>`
+      : `<circle cx="28" cy="40" r="4" fill="#fff" opacity=".7"/><circle cx="20" cy="56" r="2.5" fill="#fff" opacity=".6"/>`;
+    return `<svg viewBox="0 -8 150 158" aria-hidden="true">
+      ${top}
+      <path d="M75 16 C114 16 136 44 136 80 C136 118 110 142 75 142 C38 142 14 118 14 80 C14 44 36 16 75 16Z" fill="#fff"/>
+      <path d="M75 16 C114 16 136 44 136 80 C136 118 110 142 75 142 C38 142 14 118 14 80 C14 44 36 16 75 16Z" fill="${color}" opacity=".10"/>
+      ${eyes}
+      <ellipse cx="44" cy="94" rx="9" ry="5.5" fill="${color}" opacity=".35"/>
+      <ellipse cx="106" cy="94" rx="9" ry="5.5" fill="${color}" opacity=".35"/>
+      ${mouth}
+      ${deco}
+    </svg>`;
+  }
+
+
+const star=(x,y,s,c,r)=>`<svg class="doodle" style="left:${x}px;top:${y}px;width:${s}px;transform:rotate(${r||0}deg)" viewBox="0 0 40 40"><path d="M20 3 L24 15 L37 15 L27 23 L31 36 L20 28 L9 36 L13 23 L3 15 L16 15 Z" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const swirl=(x,y,w,c)=>`<svg class="doodle" style="left:${x}px;top:${y}px;width:${w}px" viewBox="0 0 120 20"><path d="M2 12 C 22 2, 38 20, 58 10 S 96 2, 118 12" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/></svg>`;
+function typeCard(t){
+  const d=TYPES[t], g=GROUPS[groupOf(t)];
+  return `
+  <div class="pen" style="position:absolute;left:130px;top:70px;font-size:46px;color:var(--red);transform:rotate(-3deg)">나의 성격 유형은 ✎</div>
+  <div class="hand" style="position:absolute;left:122px;top:118px;font-size:220px;font-weight:700;line-height:1;color:${g.color};text-shadow:7px 7px 0 ${g.color}2e">${t}</div>
+  <div class="hand" style="position:absolute;left:132px;top:352px;font-size:66px;font-weight:700"><span class="mk">${d.nick}</span></div>
+  <div style="position:absolute;left:134px;top:448px;font-size:29px;color:var(--ink2);width:640px;line-height:1.4">${d.line}</div>
+  <div class="card" style="left:790px;top:78px;width:330px;height:360px;transform:rotate(3deg);display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <div class="tape" style="width:150px;top:-24px;left:90px;background:rgba(255,214,120,.8);transform:rotate(-4deg)"></div>
+    <div style="width:230px;height:240px">${charSVG(t,g.color).replace('<svg','<svg style="width:100%;height:100%"')}</div>
+    <div class="hand" style="font-size:40px;font-weight:700;margin-top:6px">${d.emoji} ${g.name} 그룹</div>
+  </div>
+  ${star(1110,40,46,"#F2B705",12)}${star(740,470,34,g.color,-10)}
+  <div class="sticker hand" style="left:770px;top:500px;font-size:40px;font-weight:700;transform:rotate(-2deg)">너는 어떤 유형이야? →</div>`;
+}
+function defaultCard(){
+  const four=[["ENFP","NF"],["INTJ","NT"],["ISFJ","SJ"],["ESTP","SP"]];
+  return `
+  <div class="pen" style="position:absolute;left:130px;top:62px;font-size:46px;color:var(--red);transform:rotate(-3deg)">오늘의 나, 알아보기 ✎</div>
+  <div class="hand" style="position:absolute;left:126px;top:118px;font-size:96px;font-weight:700;line-height:1.08">나는 어떤<br>사람일까?</div>
+  <div class="hand" style="position:absolute;left:130px;top:340px;font-size:72px;font-weight:700"><span class="mk">성격 유형 검사</span></div>
+  <div style="position:absolute;left:134px;top:452px;display:flex;gap:16px">
+    ${["48문항","7분","무료"].map((x,i)=>`<div class="hand" style="font-size:40px;font-weight:700;color:#3558C9;border:3px dashed #CFC6B6;background:#FFFEFA;border-radius:16px;padding:6px 24px 10px;transform:rotate(${[-2,1.5,-1][i]}deg)">${x}</div>`).join("")}
+  </div>
+  <div class="card" style="left:740px;top:70px;width:390px;height:380px;transform:rotate(2.5deg)">
+    <div class="tape" style="width:150px;top:-24px;left:120px;background:rgba(191,232,214,.95);transform:rotate(-5deg)"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:28px 30px">
+      ${four.map(([t,g])=>`<div style="width:160px;height:160px;transform:rotate(${t==="ENFP"?-6:t==="INTJ"?5:t==="ISFJ"?4:-5}deg)">${charSVG(t,GROUPS[g].color).replace('<svg','<svg style="width:100%;height:100%"')}</div>`).join("")}
+    </div>
+  </div>
+  ${star(1112,30,46,"#F2B705",12)}${star(690,60,34,"#D9534F",-14)}
+  <div class="sticker hand" style="left:760px;top:500px;font-size:40px;font-weight:700;transform:rotate(-2deg)">16가지 유형 중 나는? →</div>`;
+}
+function squareCard(){
+  const row=[["INFP","NF"],["ENTJ","NT"],["ESFJ","SJ"],["ISTP","SP"]];
+  return `
+  <div class="pen" style="position:absolute;left:130px;top:62px;font-size:46px;color:var(--red);transform:rotate(-3deg)">같은 유형끼리 모이는 곳 ✎</div>
+  <div class="hand" style="position:absolute;left:126px;top:120px;font-size:118px;font-weight:700;line-height:1"><span class="mk">MBTI 광장</span></div>
+  <div class="hand" style="position:absolute;left:130px;top:262px;font-size:54px;font-weight:700;line-height:1.2">오늘의 수다 주제에<br>답하고 이야기 나눠요</div>
+  ${[["ENFP","오늘 기분 최고!",-3,130,430,"#FFF3F4"],["ISTJ","나도 그 마음 알아",2,420,445,"#F1FAF5"]].map(([t,m,r,x,y,bg])=>`
+   <div style="position:absolute;left:${x}px;top:${y}px;display:flex;align-items:center;gap:12px;transform:rotate(${r}deg)">
+     <div style="width:76px;height:76px;border:3px solid var(--ink);border-radius:50%;background:#fff;overflow:hidden">${charSVG(t,GROUPS[groupOf(t)].color).replace('<svg','<svg style="width:100%;height:100%"')}</div>
+     <div class="pen" style="font-size:38px;background:${bg};border:3px solid var(--ink);border-radius:22px 22px 22px 6px;padding:4px 20px 8px">${m}</div>
+   </div>`).join("")}
+  <div class="card" style="left:770px;top:70px;width:360px;height:360px;transform:rotate(3deg)">
+    <div class="tape" style="width:150px;top:-24px;left:105px;background:rgba(255,214,120,.8);transform:rotate(-4deg)"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:24px 22px">
+      ${row.map(([t,g],i)=>`<div style="width:150px;height:150px;transform:rotate(${[-6,5,4,-5][i]}deg)">${charSVG(t,GROUPS[g].color).replace('<svg','<svg style="width:100%;height:100%"')}</div>`).join("")}
+    </div>
+  </div>
+  ${star(1112,30,46,"#F2B705",12)}
+  <div class="sticker hand" style="left:790px;top:500px;font-size:40px;font-weight:700;transform:rotate(-2deg)">광장 놀러 가기 →</div>`;
+}
+const q=new URLSearchParams(location.search).get("t")||"default";
+document.getElementById("root").innerHTML = q==="default"?defaultCard(): q==="square"?squareCard(): typeCard(q);
+</script></body></html>

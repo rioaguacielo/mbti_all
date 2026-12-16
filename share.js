@@ -105,7 +105,7 @@
 
   function open(d) {
     if (!sheet) build();
-    data = Object.assign({ title: "MBTI 성격 유형 검사", desc: "", text: "", url: BASE, image: BASE + "img/share/default.png" }, d);
+    data = Object.assign({ title: "MBTI 성격 유형 검사", desc: "", text: "", url: BASE, image: BASE + "img/card/default.jpg" }, d);
     if (!data.text) data.text = data.title;
     sheet.querySelector("#shD").textContent = data.hint || "카카오톡, 라인으로 보내거나 링크를 복사할 수 있어요.";
     sheet.hidden = false;
