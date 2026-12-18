@@ -310,7 +310,9 @@
 
   function openType(t) {
     showResult(t, null);
-    history.replaceState(null, "", "?r=" + t);
+    // 기록을 하나 쌓아서 뒤로 가기로 16유형 목록(또는 내 결과)에 돌아갈 수 있게 해요
+    history.pushState({ type: t }, "", "?r=" + t);
+    window.scrollTo(0, 0);
   }
 
   /* ---------- 16유형 ---------- */
@@ -577,8 +579,11 @@
   $("quitBtn").addEventListener("click", quit);
   $("quitBtn2").addEventListener("click", quit);
   window.addEventListener("popstate", () => {
-    if ($("quiz").classList.contains("active")) toIntro();
-    else if ($("types").classList.contains("active")) show(current ? "result" : "intro");
+    const st = history.state || {};
+    if ($("quiz").classList.contains("active")) { toIntro(); return; }
+    if (st.types) { show("types"); return; }
+    // 주소(?r=)에 맞는 화면으로 돌아가요: 내 결과, 다른 유형, 또는 첫 화면
+    if (!fromUrl()) { show("intro"); window.scrollTo(0, 0); }
   });
   $("allTypesBtn2").addEventListener("click", () => openTypes());
   $("typesBack").addEventListener("click", () => {
@@ -595,17 +600,21 @@
   });
 
   // 링크로 들어온 결과, 또는 이어하기
-  const qs = new URLSearchParams(location.search);
-  const r = (qs.get("r") || "").toUpperCase();
-  if (TYPES[r]) {
+  function fromUrl() {
+    const qs = new URLSearchParams(location.search);
+    const r = (qs.get("r") || "").toUpperCase();
+    if (!TYPES[r]) return false;
     const p = (qs.get("p") || "").split("-").map(Number);
     const ok = p.length === 4 && p.every((x) => x >= 0 && x <= 100);
     const pct = ok ? { EI: p[0], SN: p[1], TF: p[2], JP: p[3] } : null;
     let mine = false;
     try { mine = !!pct && localStorage.getItem("mbti_all_last") === r && JSON.stringify(JSON.parse(localStorage.getItem("mbti_all_last_p"))) === JSON.stringify(pct); } catch (e) {}
     showResult(r, pct, { deep: qs.get("d") === "1", mine });
-    if (!mine) $("retryBtn").textContent = "나도 검사하기";
-  } else {
+    $("retryBtn").textContent = mine ? "다시 검사하기" : "나도 검사하기";
+    window.scrollTo(0, 0);
+    return true;
+  }
+  if (!fromUrl()) {
     const s = load();
     const okLen = s && Array.isArray(s.answers) && (s.deep ? s.answers.length === ALL.length : s.answers.length === N);
     if (okLen && s.answers.some((x) => x !== null)) {

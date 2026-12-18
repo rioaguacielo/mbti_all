@@ -190,8 +190,10 @@ async function makeFirebase(cfg) {
       const likeRef = doc(db, "posts", pid, "likes", me());
       if (on) b.set(likeRef, { uid: me(), at: serverTimestamp() }); else b.delete(likeRef);
       b.update(doc(db, "posts", pid), { likeCount: increment(on ? 1 : -1) });
-      await b.commit();
+      // 목록이 저장 완료보다 먼저 다시 그려지므로 내 공감 상태를 먼저 바꿔 둬요
+      const prev = likedCache.get(pid);
       likedCache.set(pid, on);
+      try { await b.commit(); } catch (e) { if (prev === undefined) likedCache.delete(pid); else likedCache.set(pid, prev); throw e; }
     },
     watchComments(pid, cb) {
       const q = query(collection(db, "posts", pid, "comments"), orderBy("createdAt", "asc"), limit(200));
