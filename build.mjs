@@ -5,7 +5,7 @@ import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync } f
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist/vendor", { recursive: true });
 
-const files = ["index.html", "square.html", "privacy.html", "style.css", "toss.css", "square.css",
+const files = ["index.html", "square.html", "privacy.html", "terms.html", "style.css", "toss.css", "square.css",
   "data.js", "firebase-config.js", "share.js", "app.js", "gate.js", "square.js"];
 for (const f of files) cpSync(f, "dist/" + f);
 cpSync("icons", "dist/icons", { recursive: true });
