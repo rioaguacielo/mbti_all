@@ -5,6 +5,7 @@ keep_vars = true
 
 [vars]
 FIREBASE_PROJECT_ID = "mbti-all"
+BD_NOTIFY_TEMPLATE = "modu-birthday-remind"
 
 [[mtls_certificates]]
 binding = "TOSS_MTLS"
