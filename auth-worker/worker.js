@@ -27,8 +27,9 @@ export default {
         case "/naver/start": return start("naver", url, env, self);
         case "/kakao/callback": return callback("kakao", url, env, self);
         case "/naver/callback": return callback("naver", url, env, self);
-        case "/toss/login": return tossLogin(req, env);
-        case "/toss/unlink": return tossUnlink(req, url, env);
+        case "/toss/login": return await tossLogin(req, env);
+        case "/toss/unlink": return await tossUnlink(req, url, env, "modu-mbti");
+        case "/toss/unlink/modu-birthday": return await tossUnlink(req, url, env, "modu-birthday");
         default: return new Response("MBTI 광장 로그인 서버", { status: 200 });
       }
     } catch (e) {
@@ -46,46 +47,57 @@ function json(o, status = 200) {
   return new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...CORS } });
 }
 
-function tossFetch(env, path, init) {
+// 토스 미니앱별 설정: 인증서(mTLS 바인딩), 계정 앞글자, 연결 끊기 비밀값, 지울 데이터
+const TOSS_APPS = {
+  "modu-mbti": { mtls: "TOSS_MTLS", prefix: "toss_", unlink: "TOSS_UNLINK_BASIC", cleanup: (env, uid) => deleteUserData(env, uid) },
+  "modu-birthday": { mtls: "TOSS_MTLS_BD", prefix: "tossbd_", unlink: "TOSS_UNLINK_BASIC_BD", cleanup: (env, uid) => deleteBirthdayData(env, uid) }
+};
+
+function tossFetch(env, path, init, app = "modu-mbti") {
   // 앱인토스 서버는 mTLS 인증서로만 호출할 수 있어요
-  if (!env.TOSS_MTLS) throw new Error("no_mtls_binding");
-  return env.TOSS_MTLS.fetch(TOSS_API + path, init);
+  const binding = env[TOSS_APPS[app].mtls];
+  if (!binding) throw new Error("no_mtls_binding");
+  return binding.fetch(TOSS_API + path, init);
 }
 
 async function tossLogin(req, env) {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
-  const { authorizationCode, referrer } = await req.json().catch(() => ({}));
+  const { authorizationCode, referrer, app: appIn } = await req.json().catch(() => ({}));
   if (typeof authorizationCode !== "string" || !authorizationCode) return json({ error: "bad_request" }, 400);
+  const app = TOSS_APPS[appIn] ? appIn : "modu-mbti";
 
   const t = await (await tossFetch(env, "/generate-token", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ authorizationCode, referrer: referrer || "DEFAULT" })
-  })).json().catch(() => ({}));
+  }, app)).json().catch(() => ({}));
   const accessToken = t && t.success && t.success.accessToken;
   if (!accessToken) return json({ error: "token" }, 401);
 
   const me = await (await tossFetch(env, "/login-me", {
     headers: { Authorization: "Bearer " + accessToken }
-  })).json().catch(() => ({}));
+  }, app)).json().catch(() => ({}));
   const userKey = me && me.success && me.success.userKey;
   if (userKey == null) return json({ error: "profile" }, 401);
 
   // 개인정보(이름·전화번호 등)는 쓰지 않고 userKey만으로 광장 계정을 만들어요
-  const token = await customToken(env, "toss_" + userKey);
+  // 앱마다 계정을 따로 만들어요 (모두의 MBTI: toss_…, 모두의 생일: tossbd_…)
+  const token = await customToken(env, TOSS_APPS[app].prefix + userKey);
   return json({ token });
 }
 
-async function tossUnlink(req, url, env) {
-  // 사용자가 토스에서 연결을 끊으면 광장에 남은 그 사람 데이터를 지워요
+async function tossUnlink(req, url, env, app) {
+  // 사용자가 토스에서 연결을 끊으면 그 앱에 남은 그 사람 데이터를 지워요
   // 토스는 콘솔에 넣은 Basic Auth 값을 base64로 바꿔 보내요 ("Basic xxx" 또는 "xxx")
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
-  if (!env.TOSS_UNLINK_BASIC) return json({ error: "unauthorized" }, 401);
+  const A = TOSS_APPS[app];
+  const secret = env[A.unlink];
+  if (!secret) return json({ error: "unauthorized" }, 401);
   const got = (req.headers.get("Authorization") || "").replace(/^Basic\s+/i, "").trim();
   let decoded = "";
   try { decoded = atob(got); } catch (e) {}
-  if (decoded !== env.TOSS_UNLINK_BASIC && got !== env.TOSS_UNLINK_BASIC) return json({ error: "unauthorized" }, 401);
+  if (decoded !== secret && got !== secret) return json({ error: "unauthorized" }, 401);
   let body = {};
   if (req.method === "POST") {
     const t = await req.text().catch(() => "");
@@ -94,7 +106,8 @@ async function tossUnlink(req, url, env) {
   const pick = (k) => (body && body[k] != null ? body[k] : url.searchParams.get(k));
   const userKey = pick("userKey") ?? pick("user_key");
   if (userKey == null || !/^\d+$/.test(String(userKey))) return json({ error: "bad_request" }, 400);
-  await deleteUserData(env, "toss_" + userKey);
+  // 콘솔 '테스트하기'는 userKey=0으로 불러요: 지울 것이 없어도 정상으로 답해요
+  await A.cleanup(env, A.prefix + userKey);
   return json({ ok: true, referrer: pick("referrer") || null });
 }
 
@@ -148,6 +161,49 @@ async function deleteUserData(env, uid) {
   }
   // 다른 글에 단 내 댓글·공감·신고
   for (const g of ["comments", "likes", "reports"]) for (const n of await query(root, g, true)) await del(n);
+}
+
+/* 모두의 생일 데이터 지우기: 백업한 날짜 목록, 라운지 프로필·글·댓글·공감·신고, 미니홈 */
+async function deleteBirthdayData(env, uid) {
+  const tok = await googleToken(env);
+  const P = env.FIREBASE_PROJECT_ID;
+  const root = `https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents`;
+  const H = { Authorization: "Bearer " + tok, "Content-Type": "application/json" };
+  const del = (name) => fetch("https://firestore.googleapis.com/v1/" + name, { method: "DELETE", headers: H });
+  const docName = (path) => `projects/${P}/databases/(default)/documents/${path}`;
+  const list = async (path) => {
+    const r = await (await fetch(`${root}/${path}?pageSize=300`, { headers: H })).json();
+    return (r.documents || []).map((d) => d.name);
+  };
+  const byUid = async (collectionId) => {
+    const r = await (await fetch(`${root}:runQuery`, {
+      method: "POST", headers: H,
+      body: JSON.stringify({ structuredQuery: {
+        from: [{ collectionId, allDescendants: true }],
+        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: uid } } },
+        limit: 500
+      } })
+    })).json();
+    return (Array.isArray(r) ? r : []).filter((x) => x.document).map((x) => x.document.name);
+  };
+
+  // 백업한 내 생일·날짜 목록
+  await del(docName(`bd_private/${uid}`));
+  // 라운지 프로필과 차단 목록
+  for (const n of await list(`bd_users/${uid}/blocks`)) await del(n);
+  await del(docName(`bd_users/${uid}`));
+  // 미니홈(위시리스트·방명록·찜까지)
+  for (const sub of ["wishes", "guestbook", "claims"]) for (const n of await list(`bd_homes/${uid}/${sub}`)) await del(n);
+  await del(docName(`bd_homes/${uid}`));
+  // 라운지에 쓴 글(글에 달린 댓글·공감·신고까지)
+  for (const n of (await byUid("posts")).filter((x) => x.includes("/bd_rooms/"))) {
+    const rel = n.split("/documents/")[1];
+    for (const sub of ["comments", "likes", "reports"]) for (const c of await list(`${rel}/${sub}`)) await del(c);
+    await del(n);
+  }
+  // 다른 사람 글·미니홈에 남긴 댓글·공감·신고·방명록·찜
+  for (const g of ["comments", "likes", "reports", "guestbook", "claims"])
+    for (const n of (await byUid(g)).filter((x) => x.includes("/bd_"))) await del(n);
 }
 
 function cleanState(s) {
