@@ -40,7 +40,7 @@ export default {
 
 /* ---------- 토스 로그인 (앱인토스 미니앱) ---------- */
 const TOSS_API = "https://apps-in-toss-api.toss.im/api-partner/v1/apps-in-toss/user/oauth2";
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 
 function json(o, status = 200) {
   return new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...CORS } });
@@ -80,6 +80,7 @@ async function tossLogin(req, env) {
 async function tossUnlink(req, url, env) {
   // 사용자가 토스에서 연결을 끊으면 광장에 남은 그 사람 데이터를 지워요
   // 토스는 콘솔에 넣은 Basic Auth 값을 base64로 바꿔 보내요 ("Basic xxx" 또는 "xxx")
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (!env.TOSS_UNLINK_BASIC) return json({ error: "unauthorized" }, 401);
   const got = (req.headers.get("Authorization") || "").replace(/^Basic\s+/i, "").trim();
   let decoded = "";
