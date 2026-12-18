@@ -17,7 +17,14 @@
 
 const AUD = "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit";
 
+import { nextEvent, kindInfo, formatSolarDate } from "./bd/lib/birthday.js";
+import { stepsFor, DEFAULT as NOTIFY_DEFAULT } from "./bd/lib/notify.js";
+
 export default {
+  // 매일 오전(한국 시각) 모두의 생일 단계별 알림
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(sendBirthdayReminders(env).catch((e) => console.error("reminder", e && e.stack || e)));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     const self = url.origin;
@@ -30,6 +37,7 @@ export default {
         case "/toss/login": return await tossLogin(req, env);
         case "/toss/unlink": return await tossUnlink(req, url, env, "modu-mbti");
         case "/toss/unlink/modu-birthday": return await tossUnlink(req, url, env, "modu-birthday");
+        case "/bd/remind-run": return await remindRun(req, env);
         default: return new Response("MBTI 광장 로그인 서버", { status: 200 });
       }
     } catch (e) {
@@ -57,7 +65,7 @@ function tossFetch(env, path, init, app = "modu-mbti") {
   // 앱인토스 서버는 mTLS 인증서로만 호출할 수 있어요
   const binding = env[TOSS_APPS[app].mtls];
   if (!binding) throw new Error("no_mtls_binding");
-  return binding.fetch(TOSS_API + path, init);
+  return binding.fetch(path.startsWith("https://") ? path : TOSS_API + path, init);
 }
 
 async function tossLogin(req, env) {
@@ -310,4 +318,103 @@ function b64url(bytes) {
   let s = "";
   bytes.forEach((b) => (s += String.fromCharCode(b)));
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/* ---------- 모두의 생일 단계별 알림 (토스 스마트발송) ---------- */
+const SEND_URL = "https://apps-in-toss-api.toss.im/api-partner/v1/apps-in-toss/messenger/send-message";
+
+// Firestore REST 값 → 일반 값
+function fsVal(v) {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal);
+  if ("mapValue" in v) return fsMap(v.mapValue.fields || {});
+  return null;
+}
+const fsMap = (f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, fsVal(v)]));
+
+/** 한국 날짜의 '오늘'(로컬 Date 0시) */
+function kstToday(now = Date.now()) {
+  const d = new Date(now + 9 * 3600 * 1000);
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+
+const WHEN = (n) => (n === 0 ? "오늘" : n === 1 ? "내일" : n === 7 ? "일주일 뒤" : n === 30 ? "한 달 뒤" : `${n}일 뒤`);
+
+/** 한 사람의 오늘 보낼 알림 목록 (순수 함수, 테스트용으로 내보냄) */
+export function remindersFor(data, today) {
+  const s = { ...NOTIFY_DEFAULT, ...(data.notify || {}) };
+  if (!s.on) return [];
+  const out = [];
+  for (const b of data.birthdays || []) {
+    const steps = stepsFor(b, s);
+    if (!steps.length) continue;
+    const ev = nextEvent(b, today);
+    if (!ev || !steps.includes(ev.daysLeft)) continue;
+    const k = kindInfo(b);
+    const what = ev.label && ev.label !== k.short ? `${b.name} ${ev.label}` : `${b.name}${k.short === "생일" ? " 생일" : ""}`;
+    out.push({
+      id: b.id,
+      context: {
+        name: what.trim(),
+        when: WHEN(ev.daysLeft),
+        dday: ev.daysLeft === 0 ? "D-DAY" : `D-${ev.daysLeft}`,
+        date: formatSolarDate(ev.date)
+      }
+    });
+  }
+  return out.slice(0, 5);
+}
+
+async function sendBirthdayReminders(env, opts = {}) {
+  const code = env.BD_NOTIFY_TEMPLATE;
+  if (!code) return { skipped: "no_template" };
+  const tok = await googleToken(env);
+  const P = env.FIREBASE_PROJECT_ID;
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents:runQuery`, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+    body: JSON.stringify({ structuredQuery: {
+      from: [{ collectionId: "bd_private" }],
+      where: { fieldFilter: { field: { fieldPath: "notify.on" }, op: "EQUAL", value: { booleanValue: true } } }
+    } })
+  });
+  const rows = (await r.json()) || [];
+  const today = kstToday();
+  let users = 0, sent = 0, failed = 0;
+  for (const row of rows) {
+    if (!row.document) continue;
+    const uid = row.document.name.split("/").pop();
+    if (!uid.startsWith("tossbd_")) continue;
+    if (opts.only && uid !== opts.only) continue;
+    const userKey = uid.slice("tossbd_".length);
+    const list = remindersFor(fsMap(row.document.fields || {}), today);
+    if (!list.length) continue;
+    users++;
+    for (const m of list) {
+      if (opts.dry) { sent++; continue; }
+      try {
+        const res = await tossFetch(env, SEND_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-toss-user-key": userKey },
+          body: JSON.stringify({ templateSetCode: code, context: m.context })
+        }, "modu-birthday");
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.resultType === "SUCCESS") sent++; else { failed++; console.log("send fail", res.status, JSON.stringify(j).slice(0, 300)); }
+      } catch (e) { failed++; console.log("send error", e && e.message); }
+    }
+  }
+  return { users, sent, failed, total: rows.length };
+}
+
+// 수동 실행·점검용 (관리 비밀값이 있어야 함). ?dry=1 이면 보내지 않고 셈만 한다
+async function remindRun(req, env) {
+  const url = new URL(req.url);
+  if (!env.BD_ADMIN_KEY || req.headers.get("x-admin-key") !== env.BD_ADMIN_KEY) return json({ error: "unauthorized" }, 401);
+  return json(await sendBirthdayReminders(env, { dry: url.searchParams.get("dry") === "1", only: url.searchParams.get("uid") || undefined }));
 }

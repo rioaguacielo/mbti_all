@@ -13,3 +13,7 @@ certificate_id = "0b6efe8b-3f2f-4683-af72-1b5486225f4d"
 [[mtls_certificates]]
 binding = "TOSS_MTLS_BD"
 certificate_id = "1d6cde9a-3817-49b3-be40-6ccffb0a3b9d"
+
+# 모두의 생일 단계별 알림: 매일 한국 시각 오전 10시 7분 (UTC 01:07)
+[triggers]
+crons = ["7 1 * * *"]
