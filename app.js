@@ -458,7 +458,7 @@
     $("details").classList.toggle("locked", locked);
     $("details").setAttribute("aria-hidden", locked);
     $("saveImgBtn").hidden = locked || !current.pct;
-    if (!locked && !u.demo && current.pct && window.MBTI_GATE && window.MBTI_GATE.saveResult) {
+    if (!locked && u && !u.demo && current.pct && window.MBTI_GATE && window.MBTI_GATE.saveResult) {
       window.MBTI_GATE.saveResult(current.type, current.pct);
     }
   }
