@@ -79,14 +79,22 @@ async function tossLogin(req, env) {
 
 async function tossUnlink(req, url, env) {
   // 사용자가 토스에서 연결을 끊으면 광장에 남은 그 사람 데이터를 지워요
-  const want = "Basic " + btoa(env.TOSS_UNLINK_BASIC || "");
-  if (!env.TOSS_UNLINK_BASIC || req.headers.get("Authorization") !== want) return json({ error: "unauthorized" }, 401);
-  let userKey;
-  if (req.method === "POST") userKey = ((await req.json().catch(() => ({}))) || {}).userKey;
-  else userKey = url.searchParams.get("userKey");
+  // 토스는 콘솔에 넣은 Basic Auth 값을 base64로 바꿔 보내요 ("Basic xxx" 또는 "xxx")
+  if (!env.TOSS_UNLINK_BASIC) return json({ error: "unauthorized" }, 401);
+  const got = (req.headers.get("Authorization") || "").replace(/^Basic\s+/i, "").trim();
+  let decoded = "";
+  try { decoded = atob(got); } catch (e) {}
+  if (decoded !== env.TOSS_UNLINK_BASIC && got !== env.TOSS_UNLINK_BASIC) return json({ error: "unauthorized" }, 401);
+  let body = {};
+  if (req.method === "POST") {
+    const t = await req.text().catch(() => "");
+    try { body = JSON.parse(t); } catch (e) { body = Object.fromEntries(new URLSearchParams(t)); }
+  }
+  const pick = (k) => (body && body[k] != null ? body[k] : url.searchParams.get(k));
+  const userKey = pick("userKey") ?? pick("user_key");
   if (userKey == null || !/^\d+$/.test(String(userKey))) return json({ error: "bad_request" }, 400);
   await deleteUserData(env, "toss_" + userKey);
-  return json({ ok: true });
+  return json({ ok: true, referrer: pick("referrer") || null });
 }
 
 /* Firestore 데이터 지우기 (서비스 계정으로 REST 호출) */
