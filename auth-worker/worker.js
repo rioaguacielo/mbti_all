@@ -38,6 +38,7 @@ export default {
         case "/toss/unlink": return await tossUnlink(req, url, env, "modu-mbti");
         case "/toss/unlink/modu-birthday": return await tossUnlink(req, url, env, "modu-birthday");
         case "/bd/remind-run": return await remindRun(req, env);
+        case "/admin/stats": return await adminStats(req, env);
         default: return new Response("MBTI 광장 로그인 서버", { status: 200 });
       }
     } catch (e) {
@@ -120,11 +121,11 @@ async function tossUnlink(req, url, env, app) {
 }
 
 /* Firestore 데이터 지우기 (서비스 계정으로 REST 호출) */
-async function googleToken(env) {
+async function googleToken(env, scope = "https://www.googleapis.com/auth/datastore") {
   const now = Math.floor(Date.now() / 1000);
   const enc = (o) => b64url(new TextEncoder().encode(JSON.stringify(o)));
   const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
-    iss: env.FIREBASE_CLIENT_EMAIL, scope: "https://www.googleapis.com/auth/datastore",
+    iss: env.FIREBASE_CLIENT_EMAIL, scope,
     aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600
   })}`;
   const key = await importKey(env.FIREBASE_PRIVATE_KEY);
@@ -417,4 +418,99 @@ async function remindRun(req, env) {
   const url = new URL(req.url);
   if (!env.BD_ADMIN_KEY || req.headers.get("x-admin-key") !== env.BD_ADMIN_KEY) return json({ error: "unauthorized" }, 401);
   return json(await sendBirthdayReminders(env, { dry: url.searchParams.get("dry") === "1", only: url.searchParams.get("uid") || undefined }));
+}
+
+/* ---------- 관리자 통계 (MBTI·모두의 생일) ---------- */
+const STATS_ORIGINS = ["https://omnicanvas.kr", "https://rioaguacielo.github.io", "http://localhost:8830"];
+const FB_WEB_KEY = "AIzaSyDT_tE0gLrtGl-ZCS0DbmOxdVkIThvIki0"; // 공개 웹 키
+
+async function adminStats(req, env) {
+  const origin = req.headers.get("Origin") || "";
+  const h = {
+    "Access-Control-Allow-Origin": STATS_ORIGINS.includes(origin) ? origin : STATS_ORIGINS[0],
+    "Access-Control-Allow-Headers": "Authorization",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  };
+  const out = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: h });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+
+  // 1) 로그인한 사람 확인 (Firebase ID 토큰) → 2) admins 문서가 있어야 통과
+  const byKey = env.BD_ADMIN_KEY && req.headers.get("x-admin-key") === env.BD_ADMIN_KEY; // 노바 점검용
+  const idToken = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!idToken && !byKey) return out({ error: "login_required" }, 401);
+  const who = byKey ? { users: [{ localId: "_key" }] } : await (await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FB_WEB_KEY}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken })
+  })).json();
+  const uid = who?.users?.[0]?.localId;
+  if (!uid) return out({ error: "bad_token" }, 401);
+  const tok = await googleToken(env, "https://www.googleapis.com/auth/cloud-platform");
+  const P = env.FIREBASE_PROJECT_ID;
+  const DOCS = `https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents`;
+  const adm = await fetch(`${DOCS}/admins/${uid}`, { headers: { Authorization: "Bearer " + tok } });
+  if (!byKey && !adm.ok) return out({ error: "not_admin" }, 403);
+
+  // Firestore 개수 세기
+  const count = async (from, where) => {
+    const r = await fetch(`${DOCS}:runAggregationQuery`, {
+      method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+      body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [from], ...(where ? { where } : {}) }, aggregations: [{ alias: "n", count: {} }] } })
+    });
+    const j = await r.json();
+    return Number(j?.[0]?.result?.aggregateFields?.n?.integerValue ?? -1);
+  };
+  const eq = (path, v) => ({ fieldFilter: { field: { fieldPath: path }, op: "EQUAL", value: v } });
+
+  // 로그인 계정 목록 (모든 계정을 읽어 앱별로 나눔)
+  const users = [];
+  for (let offset = 0; offset < 20000; offset += 500) {
+    const r = await (await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${P}/accounts:query`, {
+      method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+      body: JSON.stringify({ returnUserInfo: true, limit: "500", offset: String(offset) })
+    })).json();
+    const list = r.userInfo || [];
+    users.push(...list);
+    if (list.length < 500) break;
+  }
+  const kst = (ms) => new Date(Number(ms) + 9 * 3600e3).toISOString().slice(0, 10);
+  const today = kst(Date.now());
+  const days = [...Array(14)].map((_, i) => kst(Date.now() - i * 86400e3)).reverse();
+  const group = (u) => {
+    const id = u.localId || "";
+    if (id.startsWith("tossbd_")) return "bd_toss";
+    if (id.startsWith("toss_")) return "mbti_toss";
+    if (id.startsWith("kakao_")) return "web_kakao";
+    if (id.startsWith("naver_")) return "web_naver";
+    return "web_google";
+  };
+  const groups = {};
+  for (const u of users) {
+    const g = group(u);
+    const G = (groups[g] ||= { total: 0, newToday: 0, activeToday: 0, byDay: Object.fromEntries(days.map((d) => [d, 0])) });
+    G.total++;
+    const c = u.createdAt && kst(u.createdAt);
+    if (c === today) G.newToday++;
+    if (u.lastLoginAt && kst(u.lastLoginAt) === today) G.activeToday++;
+    if (c in G.byDay) G.byDay[c]++;
+  }
+
+  const [mbtiProfiles, mbtiPosts, allPosts, bdUsers, bdPrivate, bdNotify, bdHomes] = await Promise.all([
+    count({ collectionId: "users" }),
+    count({ collectionId: "posts" }),
+    count({ collectionId: "posts", allDescendants: true }),
+    count({ collectionId: "bd_users" }),
+    count({ collectionId: "bd_private" }),
+    fetch(`${DOCS}:runQuery`, { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "bd_private" }], where: eq("notify.on", { booleanValue: true }), select: { fields: [] } } }) })
+      .then((r) => r.json()).then((rows) => (Array.isArray(rows) ? rows.filter((x) => x.document).length : -1)).catch(() => -1),
+    count({ collectionId: "bd_homes" })
+  ]);
+
+  return out({
+    at: new Date().toISOString(), today, days,
+    accounts: { total: users.length, groups },
+    mbti: { profiles: mbtiProfiles, posts: mbtiPosts },
+    birthday: { loungeProfiles: bdUsers, backups: bdPrivate, notifyOn: bdNotify, minihomes: bdHomes, loungePosts: allPosts >= 0 && mbtiPosts >= 0 ? allPosts - mbtiPosts : -1 }
+  });
 }
