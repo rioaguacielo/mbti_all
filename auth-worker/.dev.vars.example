@@ -1,0 +1,21 @@
+# auth-worker 가 쓰는 비밀 값 목록이에요. 실제 값은 Cloudflare에 'wrangler secret put 이름' 으로 넣어요.
+# (로컬 테스트할 때만 이 파일을 .dev.vars 로 복사해 채워요. .dev.vars 는 저장소에 올라가지 않아요.)
+
+# Firebase 서비스 계정 (Firebase 콘솔 > 프로젝트 설정 > 서비스 계정 > 새 비공개 키)
+FIREBASE_CLIENT_EMAIL=
+FIREBASE_PRIVATE_KEY=
+
+# 카카오·네이버 로그인 (웹 버전)
+KAKAO_REST_KEY=
+KAKAO_CLIENT_SECRET=
+NAVER_CLIENT_ID=
+NAVER_CLIENT_SECRET=
+RETURN_URL=
+RETURN_URL_MODU=
+
+# 토스 로그인 연결 끊기 콜백의 Basic 인증 값 (앱인토스 콘솔 > 토스 로그인에서 정한 값)
+TOSS_UNLINK_BASIC=
+TOSS_UNLINK_BASIC_BD=
+
+# 관리자 점검용 키 (/bd/remind-run, /admin/stats)
+BD_ADMIN_KEY=

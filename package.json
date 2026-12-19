@@ -4,7 +4,10 @@
   "description": "48문항(축마다 12문항, 정·역문항 반반, 7단계 응답)으로 16가지 유형과 성향별 퍼센트를 보여 주는 정적 웹페이지입니다.",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.mjs",
+    "toss": "node build.mjs && ait build",
+    "deploy:toss": "ait deploy",
+    "worker:deploy": "cd auth-worker && wrangler deploy"
   },
   "repository": {
     "type": "git",

@@ -2,3 +2,18 @@ node_modules/
 dist/
 *.ait
 preview_*.png
+
+# 비밀 값 — 절대 올리지 않기
+.env
+.env.*
+!.env.example
+auth-worker/.dev.vars
+auth-worker/.wrangler/
+secrets/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+mTLS_*.zip
+*token*.txt
