@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>앱 통계 · 관리자</title>
+<style>
+  :root { --bg:#F7F0E3; --card:#FFFDF8; --ink:#3A2F25; --muted:#8E7C6B; --line:#E6DAC6; --mbti:#6C63D9; --bd:#E8576B; --toss:#3182F6; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; padding: 20px 16px 48px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  h1 { font-size: 22px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 9px 14px; background: var(--ink); color: #fff; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  h2 i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: #FBF6EC; border-radius: 12px; padding: 12px; }
+  .stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 13px; color: var(--muted); }
+  .stat em { font-style: normal; font-size: 12px; color: var(--toss); }
+  .chart { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; align-items: end; height: 120px; margin-top: 6px; }
+  .col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .bar { border-radius: 4px 4px 0 0; min-height: 0; }
+  .lbl { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; font-size: 10px; color: var(--muted); text-align: center; margin-top: 4px; }
+  .num { font-size: 10px; text-align: center; color: var(--ink); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  #gate { text-align: center; padding: 40px 16px; }
+  #gate p { margin-bottom: 16px; }
+  .err { color: #C0392B; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>앱 통계</h1><p class="muted" id="at">모두의 MBTI · 모두의 생일</p></div>
+    <div id="actions" hidden><button class="ghost" id="reload">새로고침</button> <button class="ghost" id="logout">로그아웃</button></div>
+  </header>
+
+  <section id="gate">
+    <p>관리자만 볼 수 있어요. 관리자 구글 계정으로 로그인해 주세요.</p>
+    <button id="login">구글로 로그인</button>
+    <p class="muted" id="msg" style="margin-top:12px"></p>
+  </section>
+
+  <div id="board" hidden></div>
+</div>
+
+<script type="module">
+const FB_VER = "10.12.2";
+const API = "https://mbti-auth.rio-agua-cielo.workers.dev/admin/stats";
+const cfg = {
+  apiKey: "AIzaSyDT_tE0gLrtGl-ZCS0DbmOxdVkIThvIki0", authDomain: "mbti-all.firebaseapp.com", projectId: "mbti-all",
+  appId: "1:920965792909:web:6419833de47cee56ae0ec4",
+};
+const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+const { initializeApp } = await import(base + "firebase-app.js");
+const A = await import(base + "firebase-auth.js");
+const auth = A.getAuth(initializeApp(cfg));
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n < 0 ? "–" : Number(n).toLocaleString("ko-KR"));
+const msg = (t, err) => { $("msg").textContent = t; $("msg").className = err ? "muted err" : "muted"; };
+
+$("login").onclick = async () => { try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); } catch (e) { msg("로그인하지 못했어요: " + (e.code || e.message), true); } };
+$("logout").onclick = () => A.signOut(auth);
+$("reload").onclick = () => load();
+
+A.onAuthStateChanged(auth, (u) => {
+  $("gate").hidden = !!u; $("actions").hidden = !u; $("board").hidden = !u;
+  if (u) load(); else $("board").innerHTML = "";
+});
+
+const G = (d, k) => d.accounts.groups[k] || { total: 0, newToday: 0, activeToday: 0, byDay: Object.fromEntries(d.days.map((x) => [x, 0])) };
+
+function stat(label, n, sub) {
+  return `<div class="stat"><span>${label}</span><b>${fmt(n)}</b>${sub ? `<em>${sub}</em>` : ""}</div>`;
+}
+
+function chart(d, series) {
+  const max = Math.max(1, ...d.days.map((day) => series.reduce((s, x) => s + (x.g.byDay[day] || 0), 0)));
+  const cols = d.days.map((day) => {
+    const tot = series.reduce((s, x) => s + (x.g.byDay[day] || 0), 0);
+    const bars = series.map((x) => { const v = x.g.byDay[day] || 0; return v ? `<div class="bar" style="height:${(v / max) * 100}%;background:${x.color}" title="${x.name} ${v}"></div>` : ""; }).reverse().join("");
+    return `<div class="col">${tot ? `<div class="num">${tot}</div>` : ""}${bars}</div>`;
+  }).join("");
+  const lbl = d.days.map((day) => `<span>${day.slice(8)}</span>`).join("");
+  const legend = series.map((x) => `<span><i style="background:${x.color}"></i>${x.name}</span>`).join("");
+  return `<div class="chart">${cols}</div><div class="lbl">${lbl}</div><div class="legend">${legend}</div>`;
+}
+
+async function load() {
+  $("board").innerHTML = '<section><p class="muted">불러오는 중…</p></section>';
+  try {
+    const t = await auth.currentUser.getIdToken();
+    const r = await fetch(API, { headers: { Authorization: "Bearer " + t } });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error === "not_admin" ? "관리자 계정이 아니에요" : d.error || r.status);
+    render(d);
+  } catch (e) {
+    $("board").innerHTML = `<section><p class="err">불러오지 못했어요: ${e.message}</p></section>`;
+  }
+}
+
+function render(d) {
+  const at = new Date(d.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  $("at").textContent = `${at} 기준 · 모두의 MBTI · 모두의 생일`;
+  const mt = G(d, "mbti_toss"), bt = G(d, "bd_toss");
+  const wk = G(d, "web_kakao"), wn = G(d, "web_naver"), wg = G(d, "web_google");
+  const web = { total: wk.total + wn.total + wg.total, newToday: wk.newToday + wn.newToday + wg.newToday, activeToday: wk.activeToday + wn.activeToday + wg.activeToday };
+  $("board").innerHTML = `
+    <section>
+      <h2><i style="background:var(--toss)"></i>토스 미니앱 로그인</h2>
+      <div class="grid">
+        ${stat("모두의 MBTI", mt.total, `오늘 새로 ${mt.newToday} · 오늘 접속 ${mt.activeToday}`)}
+        ${stat("모두의 생일", bt.total, `오늘 새로 ${bt.newToday} · 오늘 접속 ${bt.activeToday}`)}
+      </div>
+      <p class="note">토스로 로그인한 사람만 세요. 로그인 없이 둘러본 사람은 토스 콘솔의 대시보드에서 볼 수 있어요.</p>
+    </section>
+
+    <section>
+      <h2>최근 14일 새 가입</h2>
+      ${chart(d, [
+        { name: "MBTI (토스)", color: "var(--mbti)", g: mt },
+        { name: "생일 (토스)", color: "var(--bd)", g: bt },
+        { name: "웹 (카카오)", color: "#F2C94C", g: wk },
+        { name: "웹 (네이버)", color: "#3BB273", g: wn },
+        { name: "웹 (구글)", color: "#B9A893", g: wg },
+      ])}
+    </section>
+
+    <section>
+      <h2><i style="background:var(--mbti)"></i>모두의 MBTI</h2>
+      <div class="grid">
+        ${stat("광장 프로필", d.mbti.profiles)}
+        ${stat("수다방 글", d.mbti.posts)}
+      </div>
+    </section>
+
+    <section>
+      <h2><i style="background:var(--bd)"></i>모두의 생일</h2>
+      <div class="grid">
+        ${stat("기록 백업한 사람", d.birthday.backups)}
+        ${stat("알림 켠 사람", d.birthday.notifyOn)}
+        ${stat("라운지 프로필", d.birthday.loungeProfiles)}
+        ${stat("라운지 글", d.birthday.loungePosts)}
+        ${stat("미니홈", d.birthday.minihomes)}
+      </div>
+    </section>
+
+    <section>
+      <h2>웹 로그인 (두 앱 공용)</h2>
+      <div class="grid">
+        ${stat("카카오", wk.total)}${stat("네이버", wn.total)}${stat("구글", wg.total)}
+        ${stat("합계", web.total, `오늘 새로 ${web.newToday} · 오늘 접속 ${web.activeToday}`)}
+      </div>
+      <p class="note">웹은 MBTI와 생일 앱이 같은 로그인을 써서 따로 나누지 않았어요. 전체 계정 ${fmt(d.accounts.total)}개.</p>
+    </section>`;
+}
+</script>
+</body>
+</html>
